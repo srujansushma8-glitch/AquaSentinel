@@ -2,332 +2,262 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  Broadcast,
-  CheckCircle,
-  Gauge,
-  Warning,
-  Waves,
-} from "@phosphor-icons/react";
-import { AQUA_EASE, SectionReveal } from "@/components/ui/AquaMotion";
+import { ArrowRight, Warning } from "@phosphor-icons/react";
+import { useAuth } from "@/lib/auth-context";
+import { SectionReveal } from "@/components/ui/AquaMotion";
 
-interface PipeSensorNode {
+interface NetworkNode {
   id: string;
-  label: string;
+  code: string;
   ward: string;
+  status: "normal" | "watch" | "critical";
+  riskLabel: string;
+  title: string;
+  pressure: string;
+  flow: string;
   x: number;
-  flowLps: string;
-  pressureBar: string;
-  residual: string;
-  status: "healthy" | "leak" | "warning";
-  detail: string;
+  y: number;
 }
 
-const PIPE_NODES: PipeSensorNode[] = [
+const NETWORK_NODES: NetworkNode[] = [
   {
     id: "N01",
-    label: "Upstream Trunk Intake",
-    ward: "Ward 1 · Simulated",
-    x: 135,
-    flowLps: "64.2 L/s",
-    pressureBar: "4.15 bar",
-    residual: "+0.04 bar",
-    status: "healthy",
-    detail:
-      "Baseline pressure and inflow align closely with the expected diurnal hydraulic envelope.",
+    code: "W1_J01",
+    ward: "Ward 1 · Malleswaram (DEMO)",
+    status: "normal",
+    riskLabel: "Normal",
+    title: "Nominal Feeder Flow",
+    pressure: "4.15 bar",
+    flow: "64.2 L/s",
+    x: 112,
+    y: 124,
   },
   {
     id: "N02",
-    label: "Sector Control Valve V02",
-    ward: "Ward 2 · Simulated",
-    x: 345,
-    flowLps: "58.9 L/s",
-    pressureBar: "3.68 bar",
-    residual: "-0.12 bar",
-    status: "healthy",
-    detail:
-      "Elevated trunk flow feeding the eastern distribution branch without local mass deficit.",
+    code: "W2_J08",
+    ward: "RR Nagar (DEMO / SIMULATED)",
+    status: "critical",
+    riskLabel: "High Risk",
+    title: "Suspected Leak",
+    pressure: "2.15 bar",
+    flow: "27.9 L/s loss",
+    x: 245,
+    y: 95,
   },
   {
     id: "N03",
-    label: "Hospital Feeder Joint",
-    ward: "Ward 2 · Simulated",
-    x: 560,
-    flowLps: "27.9 L/s loss",
-    pressureBar: "2.15 bar",
-    residual: "-1.19 m / +27.9 L/s",
-    status: "leak",
-    detail:
-      "Sustained pressure depression and unmetered outflow across 70 simulated intervals beside 1 Hospital and 2 Schools.",
-  },
-  {
-    id: "N04",
-    label: "Downstream Distribution Loop",
-    ward: "Ward 3 · Simulated",
-    x: 785,
-    flowLps: "31.0 L/s",
-    pressureBar: "2.74 bar",
-    residual: "-0.38 bar",
-    status: "warning",
-    detail:
-      "Downstream pressure drop corroborates the upstream feeder leak in Ward 2.",
+    code: "W3_J05",
+    ward: "Ward 3 · Peenya Belt (DEMO)",
+    status: "watch",
+    riskLabel: "Elevated Watch",
+    title: "Pressure Variance",
+    pressure: "2.74 bar",
+    flow: "31.0 L/s",
+    x: 300,
+    y: 158,
   },
 ];
 
 export function UndergroundIntelligenceSection() {
-  const [selectedId, setSelectedId] = useState<string>("N03");
-  const prefersReducedMotion = useReducedMotion();
-  const active = PIPE_NODES.find((n) => n.id === selectedId) ?? PIPE_NODES[2];
+  const { isAuthenticated } = useAuth();
+  const [selectedId, setSelectedId] = useState<string>("N02");
+  const active = NETWORK_NODES.find((n) => n.id === selectedId) ?? NETWORK_NODES[1];
+
+  const exploreHref = isAuthenticated
+    ? "/live-map"
+    : `/login?next=${encodeURIComponent("/live-map")}`;
+
+  const nodeColor = (status: NetworkNode["status"]) =>
+    status === "critical" ? "#FF5A5F" : status === "watch" ? "#F5A524" : "#22C55E";
 
   return (
-    <section id="underground-intelligence" className="py-24 bg-[#0B1220]">
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12">
-        <SectionReveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
-          <div className="max-w-[680px] space-y-3">
-            <div className="inline-flex items-center gap-2 caption-3 font-mono uppercase tracking-widest text-[#00D4FF]">
-              <Waves className="w-4 h-4" weight="duotone" />
-              <span>Underground Pipeline Intelligence</span>
-            </div>
-            <h2 className="heading-3 text-white">
-              Seeing beneath city streets to catch buried failures early
-            </h2>
-          </div>
-
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#13213A] border border-[#1E90FF]/35 px-4 py-2 caption-3 font-mono text-[#00D4FF] self-start lg:self-auto">
-            Demo data / Simulated ward · Interactive Cutaway
-          </span>
-        </SectionReveal>
-
+    <section id="underground-intelligence" className="bg-[#F6F9FD] py-6 sm:py-8">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10">
         <SectionReveal>
-          <div className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/35 p-4 sm:p-6 space-y-6">
-            {/* Large Crisp Subterranean SVG Cross Section */}
-            <div className="rounded-xl overflow-hidden border border-[#1E90FF]/25 bg-[#09101D]">
-              <svg
-                viewBox="0 0 920 400"
-                className="w-full h-auto block"
-                role="img"
-                aria-label="Interactive subterranean pipeline cross section showing street pavement, soil layers, flanged pipe, leak spray, and virtual telemetry nodes"
-              >
-                {/* Layer 1: Urban Atmosphere & Road */}
-                <rect x="0" y="0" width="920" height="128" fill="#0E203C" />
-                <rect x="48" y="42" width="44" height="86" fill="#132A4B" rx="4" />
-                <rect x="108" y="26" width="58" height="102" fill="#173258" rx="4" />
-                <rect x="748" y="34" width="66" height="94" fill="#152E52" rx="4" />
-                <rect x="832" y="54" width="48" height="74" fill="#122746" rx="4" />
-
-                {/* Road Asphalt & Markings */}
-                <rect x="0" y="128" width="920" height="36" fill="#1E293B" />
-                <line
-                  x1="0"
-                  y1="146"
-                  x2="920"
-                  y2="146"
-                  stroke="#94A3B8"
-                  strokeWidth="2"
-                  strokeDasharray="24 18"
-                />
-
-                {/* Street Manhole Cover Above Leak */}
-                <ellipse cx="560" cy="146" rx="34" ry="8" fill="#475569" stroke="#00D4FF" strokeWidth="1.5" />
-
-                {/* Layer 2: Excavated Soil Strata */}
-                <rect x="0" y="164" width="920" height="58" fill="#2D2018" />
-                <rect x="0" y="222" width="920" height="178" fill="#1D140F" />
-                <circle cx="190" cy="196" r="4" fill="#4B372B" />
-                <circle cx="420" cy="208" r="5" fill="#4B372B" />
-                <circle cx="670" cy="192" r="4" fill="#4B372B" />
-
-                {/* Vertical Sensor Telemetry Link from Manhole to Node N03 */}
-                <line
-                  x1="560"
-                  y1="154"
-                  x2="560"
-                  y2="292"
-                  stroke="#00D4FF"
-                  strokeWidth="2.5"
-                  strokeDasharray="6 6"
-                />
-
-                {/* Layer 3: Large Blue Industrial Flanged Water Pipe */}
-                <rect x="0" y="294" width="920" height="56" fill="#155E9E" />
-                <rect x="0" y="298" width="920" height="14" fill="#3B93E8" fillOpacity="0.45" />
-                <rect x="0" y="336" width="920" height="12" fill="#0D3C68" fillOpacity="0.6" />
-
-                {/* Pipe Flanges & Connectors */}
-                {[135, 345, 560, 785].map((fx) => (
-                  <g key={fx}>
-                    <rect x={fx - 10} y="286" width="20" height="72" rx="3" fill="#0F4678" stroke="#38BDF8" strokeWidth="1.5" />
-                  </g>
-                ))}
-
-                {/* Flowing Water Inside Pipe */}
-                <line
-                  x1="12"
-                  y1="322"
-                  x2="908"
-                  y2="322"
-                  stroke="#00D4FF"
-                  strokeWidth="4"
-                  strokeDasharray="24 18"
-                  className={prefersReducedMotion ? "" : "animate-water-flow"}
-                />
-
-                {/* Wet Soil + Escaping Water Spray at N03 */}
-                <ellipse cx="560" cy="364" rx="74" ry="18" fill="#1E90FF" fillOpacity="0.28" />
-                <motion.path
-                  d="M554,344 L540,378 M560,348 L560,384 M566,344 L580,378"
-                  stroke="#38BDF8"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  animate={
-                    prefersReducedMotion
-                      ? undefined
-                      : { opacity: [0.35, 1, 0.35], y: [0, 4, 0] }
-                  }
-                  transition={{ duration: 1.4, repeat: Infinity, ease: AQUA_EASE }}
-                />
-
-                {/* Clickable Virtual Nodes */}
-                {PIPE_NODES.map((node) => {
-                  const selected = node.id === active.id;
-                  const fill =
-                    node.status === "leak"
-                      ? "#FF5A5F"
-                      : node.status === "warning"
-                        ? "#F5A524"
-                        : "#00D4FF";
-                  return (
-                    <g
-                      key={node.id}
-                      onClick={() => setSelectedId(node.id)}
-                      className="cursor-pointer"
-                    >
-                      <circle
-                        cx={node.x}
-                        cy={272}
-                        r={selected ? 20 : 14}
-                        fill={fill}
-                        fillOpacity="0.22"
-                      />
-                      <circle
-                        cx={node.x}
-                        cy={272}
-                        r={9}
-                        fill={fill}
-                        stroke="#FFFFFF"
-                        strokeWidth={selected ? 2.5 : 1.5}
-                      />
-                      <text
-                        x={node.x}
-                        y={246}
-                        textAnchor="middle"
-                        fill="#FFFFFF"
-                        fontSize="12"
-                        fontFamily="var(--font-mono), monospace"
-                        fontWeight="600"
-                      >
-                        {node.id}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-
-            {/* Interactive Node Selector & Diagnostics Inspector */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-                {PIPE_NODES.map((node) => {
-                  const isActive = node.id === active.id;
-                  return (
-                    <button
-                      key={node.id}
-                      type="button"
-                      onClick={() => setSelectedId(node.id)}
-                      className={`rounded-xl p-3 text-left border motion-aqua-hover ${
-                        isActive
-                          ? "bg-[#172845] border-[#00D4FF]"
-                          : "bg-[#0F1A2E] border-[#1E90FF]/25 hover:border-[#1E90FF]/55"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="caption-3 font-mono text-[#00D4FF]">
-                          {node.id}
-                        </span>
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            node.status === "leak"
-                              ? "bg-[#FF5A5F]"
-                              : node.status === "warning"
-                                ? "bg-[#F5A524]"
-                                : "bg-[#22C55E]"
-                          }`}
-                        />
-                      </div>
-                      <p className="title-4 text-white mt-1">{node.label}</p>
-                      <p className="caption-5 text-slate-400 mt-1">{node.ward}</p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="lg:col-span-7 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/25 p-6 flex flex-col justify-between gap-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      {active.status === "leak" ? (
-                        <Warning className="w-5 h-5 text-[#FF5A5F]" weight="fill" />
-                      ) : active.status === "warning" ? (
-                        <Broadcast className="w-5 h-5 text-[#F5A524]" weight="duotone" />
-                      ) : (
-                        <CheckCircle className="w-5 h-5 text-[#22C55E]" weight="duotone" />
-                      )}
-                      <h3 className="heading-6 text-white">
-                        {active.id} · {active.label}
-                      </h3>
-                    </div>
-                    <p className="caption-2 text-slate-400 mt-1">{active.ward}</p>
-                  </div>
-
-                  <Link
-                    href="/sensors"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#13213A] hover:bg-[#172845] border border-[#1E90FF]/35 px-3 py-2 button-xsm text-[#00D4FF]"
-                  >
-                    <Gauge className="w-4 h-4" />
-                    <span>Inspect live telemetry</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
+          <div className="rounded-2xl bg-[#081F40] text-white overflow-hidden border border-[#193B6B] shadow-[0_20px_50px_rgba(8,31,64,0.24)]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+              {/* Left Copy Column matching IMAGE 2 */}
+              <div className="lg:col-span-5 p-7 sm:p-10 space-y-5">
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#60A5FA]">
+                    Infrastructure Intelligence
+                  </span>
+                  <span className="h-[1px] w-12 bg-white/25" aria-hidden="true" />
                 </div>
 
-                <p className="body-6 text-slate-200">{active.detail}</p>
+                <h2 className="font-serif-display text-3xl sm:text-[2.15rem] font-bold leading-tight text-white">
+                  A Smarter View of Your Water Network
+                </h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-lg bg-[#13213A] border border-[#1E90FF]/20 p-3">
-                    <span className="caption-5 text-slate-400 block">
-                      Flow Reading
+                <p className="text-sm sm:text-base leading-relaxed text-slate-300">
+                  Visualize your virtual pipeline network, monitor node-level
+                  pressure and flow risks, and get instant suspected leak alerts
+                  across sample wards.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    href={exploreHref}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#1B75FF] hover:bg-[#3388FF] px-5 py-2.5 text-sm font-medium text-white shadow-[0_6px_20px_rgba(27,117,255,0.35)] transition-colors"
+                  >
+                    <span>Explore Network</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <span className="text-[11px] font-mono text-sky-300 bg-[#0D2B52] border border-[#38BDF8]/30 rounded-full px-3 py-1">
+                    DEMO / SIMULATED
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Interactive Glowing Pipeline Network Visual matching IMAGE 2 */}
+              <div className="lg:col-span-7 relative min-h-[290px] sm:min-h-[320px] bg-[#061831] border-t lg:border-t-0 lg:border-l border-white/10 p-5 sm:p-6 flex flex-col justify-between">
+                <svg
+                  viewBox="0 0 430 220"
+                  className="w-full h-56 sm:h-64 block"
+                  role="img"
+                  aria-label="Simulated virtual water pipeline network showing normal, watch, and critical suspected leak nodes"
+                >
+                  <defs>
+                    <pattern id="net-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+                      <path
+                        d="M 28 0 L 0 0 0 28"
+                        fill="none"
+                        stroke="#1E90FF"
+                        strokeOpacity="0.14"
+                        strokeWidth="1"
+                      />
+                    </pattern>
+                  </defs>
+                  <rect x="0" y="0" width="430" height="220" fill="url(#net-grid)" rx="10" />
+
+                  {/* Simulated Urban Pipe Grid */}
+                  <g stroke="#1D6FE8" strokeOpacity="0.55" strokeWidth="2.2" fill="none">
+                    <path d="M40 50 L145 36 L265 44 L385 32" />
+                    <path d="M32 118 L112 124 L245 95 L380 105" />
+                    <path d="M55 182 L172 174 L300 158 L392 178" />
+                    <path d="M145 36 L112 124 L172 174" />
+                    <path d="M265 44 L245 95 L300 158" />
+                    <path d="M385 32 L380 105 L392 178" />
+                  </g>
+
+                  {/* Highlighted Leak Trunk */}
+                  <path
+                    d="M112 124 L245 95"
+                    stroke="#38BDF8"
+                    strokeWidth="3"
+                    strokeDasharray="6 4"
+                    fill="none"
+                  />
+
+                  {/* Supporting Junction Dots */}
+                  {[
+                    [40, 50],
+                    [145, 36],
+                    [265, 44],
+                    [385, 32],
+                    [172, 174],
+                    [380, 105],
+                  ].map(([cx, cy], idx) => (
+                    <circle key={idx} cx={cx} cy={cy} r="3.5" fill="#38BDF8" fillOpacity="0.7" />
+                  ))}
+
+                  {/* Clickable Risk Nodes */}
+                  {NETWORK_NODES.map((node) => {
+                    const selected = node.id === active.id;
+                    const color = nodeColor(node.status);
+                    return (
+                      <g
+                        key={node.id}
+                        onClick={() => setSelectedId(node.id)}
+                        className="cursor-pointer"
+                      >
+                        <circle
+                          cx={node.x}
+                          cy={node.y}
+                          r={selected ? 22 : 14}
+                          fill={color}
+                          fillOpacity={selected ? 0.28 : 0.18}
+                        />
+                        <circle
+                          cx={node.x}
+                          cy={node.y}
+                          r="7"
+                          fill={color}
+                          stroke="#FFFFFF"
+                          strokeWidth={selected ? 2 : 1.2}
+                        />
+                        {node.status === "critical" && (
+                          <g transform={`translate(${node.x - 10}, ${node.y - 30})`}>
+                            <polygon points="10,0 20,17 0,17" fill="#FF5A5F" stroke="#FFFFFF" strokeWidth="1" />
+                            <text x="10" y="14" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="700">
+                              !
+                            </text>
+                          </g>
+                        )}
+                      </g>
+                    );
+                  })}
+                </svg>
+
+                {/* Floating Suspected Leak Alert Card & Legend matching IMAGE 2 */}
+                <div className="sm:absolute sm:top-5 sm:right-5 rounded-xl bg-[#0A2245]/95 backdrop-blur-md border border-white/15 p-3.5 w-full sm:w-56 shadow-xl space-y-2.5 mt-3 sm:mt-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                      <span
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: nodeColor(active.status) }}
+                      />
+                      {active.title}
                     </span>
-                    <span className="title-3 font-mono text-white tabular-nums">
-                      {active.flowLps}
+                    <Warning className="w-4 h-4 text-[#FF5A5F]" weight="fill" />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                      style={{
+                        backgroundColor: `${nodeColor(active.status)}26`,
+                        color: nodeColor(active.status),
+                      }}
+                    >
+                      {active.riskLabel}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-300">
+                      {active.pressure} · {active.flow}
                     </span>
                   </div>
-                  <div className="rounded-lg bg-[#13213A] border border-[#1E90FF]/20 p-3">
-                    <span className="caption-5 text-slate-400 block">
-                      Line Pressure
-                    </span>
-                    <span className="title-3 font-mono text-[#00D4FF] tabular-nums">
-                      {active.pressureBar}
-                    </span>
-                  </div>
-                  <div className="rounded-lg bg-[#13213A] border border-[#1E90FF]/20 p-3">
-                    <span className="caption-5 text-slate-400 block">
-                      Residual Delta
-                    </span>
-                    <span className="title-3 font-mono text-[#FF5A5F] tabular-nums">
-                      {active.residual}
-                    </span>
-                  </div>
+
+                  <p className="text-[11px] text-slate-300">
+                    Ward: <span className="text-white font-medium">{active.ward}</span>
+                  </p>
+                </div>
+
+                {/* Status Legend Card */}
+                <div className="sm:absolute sm:bottom-5 sm:right-5 rounded-xl bg-[#0A2245]/90 backdrop-blur-md border border-white/15 px-3.5 py-2.5 flex sm:flex-col gap-3 sm:gap-1 text-[11px] text-slate-200 mt-2 sm:mt-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId("N01")}
+                    className="inline-flex items-center gap-1.5 hover:text-white text-left"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
+                    <span>Normal</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId("N03")}
+                    className="inline-flex items-center gap-1.5 hover:text-white text-left"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-[#F5A524]" />
+                    <span>Watch</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId("N02")}
+                    className="inline-flex items-center gap-1.5 hover:text-white text-left"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-[#FF5A5F]" />
+                    <span>Critical</span>
+                  </button>
                 </div>
               </div>
             </div>

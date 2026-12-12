@@ -27,13 +27,13 @@ export function formatDuration(minutes: number): string {
 export function getSeverityStyle(severity: string): string {
   switch (severity.toLowerCase()) {
     case "critical":
-      return "bg-red-500/15 text-red-300 border border-red-500/35";
+      return "bg-red-50 text-red-700 border border-red-200";
     case "high":
-      return "bg-amber-500/15 text-amber-300 border border-amber-500/35";
+      return "bg-amber-50 text-amber-800 border border-amber-200";
     case "medium":
-      return "bg-sky-500/15 text-sky-300 border border-sky-500/35";
+      return "bg-[#EAF4FC] text-[#1675D1] border border-[#B8D4EE]";
     default:
-      return "bg-emerald-500/15 text-emerald-300 border border-emerald-500/35";
+      return "bg-emerald-50 text-emerald-700 border border-emerald-200";
   }
 }
 
@@ -44,20 +44,20 @@ export function getStatusStyle(status: string): string {
     case "resolved":
     case "available":
     case "synced":
-      return "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+      return "bg-emerald-50 text-emerald-700 border border-emerald-200";
     case "warning":
     case "degraded":
     case "investigating":
     case "on_standby":
     case "buffered_offline":
-      return "bg-amber-500/15 text-amber-300 border border-amber-500/30";
+      return "bg-amber-50 text-amber-800 border border-amber-200";
     case "critical":
     case "active":
     case "suspected_leak":
-      return "bg-red-500/15 text-red-300 border border-red-500/35";
+      return "bg-red-50 text-red-700 border border-red-200";
     case "acknowledged":
-      return "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30";
+      return "bg-[#EAF4FC] text-[#1675D1] border border-[#B8D4EE]";
     default:
-      return "bg-slate-500/20 text-slate-300 border border-slate-500/30";
+      return "bg-slate-100 text-slate-700 border border-slate-200";
   }
 }

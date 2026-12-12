@@ -81,44 +81,44 @@ function FieldConsoleContent() {
       subtitle="Mobile ready repair work orders, isolation safety checklists, site navigation links, and real time field status updates."
     >
       {/* Crew Identity Header Card */}
-      <div className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl bg-white border border-[#DCE7F4] p-5 flex flex-wrap items-center justify-between gap-4 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#0F1A2E] border border-[#00D4FF]/40 flex items-center justify-center">
-            <HardHat className="w-6 h-6 text-[#00D4FF]" weight="duotone" />
+          <div className="w-11 h-11 rounded-xl bg-[#EAF4FC] border border-[#B8D4EE] flex items-center justify-center">
+            <HardHat className="w-6 h-6 text-[#1675D1]" weight="duotone" />
           </div>
           <div>
-            <p className="title-3 text-white">
+            <p className="text-sm font-semibold text-[#06264B]">
               {user?.full_name ?? "Field Operator"} · {user?.role_label}
             </p>
-            <p className="caption-4 font-mono text-[#00D4FF]">
+            <p className="text-xs font-mono text-[#1675D1]">
               Assigned Scope:{" "}
               {user?.assigned_team_id ?? user?.assigned_ward_id ?? "City Wide Access"}
             </p>
           </div>
         </div>
 
-        <span className="caption-3 font-mono rounded-full bg-[#0F1A2E] border border-[#1E90FF]/30 px-4 py-1 text-slate-300">
+        <span className="text-xs font-mono font-semibold rounded-full bg-[#EAF4FC] border border-[#B8D4EE] px-4 py-1 text-[#06264B]">
           {incidents.length} Assigned Work Order(s)
         </span>
       </div>
 
       {feedback && (
-        <div className="rounded-2xl bg-[#112A27] border border-[#22C55E] px-4 py-3 body-6 text-emerald-200">
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-800">
           {feedback}
         </div>
       )}
 
       {error && (
-        <div className="rounded-2xl bg-[#2B1622] border border-[#FF5A5F] px-4 py-3 body-6 text-rose-200">
+        <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700">
           {error}
         </div>
       )}
 
       {incidents.length === 0 ? (
-        <div className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/25 p-10 text-center space-y-3">
-          <ClipboardText className="w-8 h-8 text-[#00D4FF] mx-auto" />
-          <h2 className="heading-6 text-white">No Active Work Orders</h2>
-          <p className="body-6 text-slate-400 max-w-md mx-auto">
+        <div className="rounded-2xl bg-white border border-[#DCE7F4] p-10 text-center space-y-3 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
+          <ClipboardText className="w-8 h-8 text-[#1675D1] mx-auto" />
+          <h2 className="text-lg font-bold text-[#06264B]">No Active Work Orders</h2>
+          <p className="text-xs text-[#627D98] max-w-md mx-auto">
             Your crew queue has zero open repairs at this moment. Trigger Sync Now
             to fetch newly approved dispatches.
           </p>
@@ -134,53 +134,53 @@ function FieldConsoleContent() {
             return (
               <article
                 key={inc.id}
-                className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 flex flex-col justify-between gap-6"
+                className="rounded-2xl bg-white border border-[#DCE7F4] p-6 flex flex-col justify-between gap-6 shadow-[0_8px_24px_rgba(6,38,75,0.06)]"
               >
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <span className="caption-4 font-mono text-[#00D4FF] block">
+                      <span className="text-[11px] font-mono font-semibold text-[#1675D1] block">
                         Priority #{inc.priority_rank ?? 1} · {inc.ward_name}
                       </span>
-                      <h2 className="heading-6 text-white mt-1">{inc.title}</h2>
+                      <h2 className="text-base font-bold text-[#06264B] mt-1">{inc.title}</h2>
                     </div>
 
-                    <span className="rounded-full bg-[#0F1A2E] border border-[#1E90FF]/35 px-3 py-1 caption-4 font-mono text-white">
+                    <span className="rounded-full bg-[#EAF4FC] border border-[#B8D4EE] px-3 py-1 text-[11px] font-mono font-semibold text-[#06264B]">
                       {inc.status.replaceAll("_", " ")}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3">
-                      <span className="caption-5 text-slate-400 block">
+                    <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3">
+                      <span className="text-[11px] text-[#627D98] block">
                         Estimated Loss
                       </span>
-                      <span className="title-4 font-mono text-[#FF5A5F]">
+                      <span className="text-sm font-bold font-mono text-red-700">
                         {inc.estimated_loss_lph.toLocaleString()} L/hr
                       </span>
                     </div>
-                    <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3">
-                      <span className="caption-5 text-slate-400 block">
+                    <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3">
+                      <span className="text-[11px] text-[#627D98] block">
                         Affected People
                       </span>
-                      <span className="title-4 font-mono text-white">
+                      <span className="text-sm font-bold font-mono text-[#06264B]">
                         {inc.affected_population.toLocaleString()}
                       </span>
                     </div>
-                    <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3">
-                      <span className="caption-5 text-slate-400 block">
+                    <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3">
+                      <span className="text-[11px] text-[#627D98] block">
                         Node Target
                       </span>
-                      <span className="title-4 font-mono text-[#00D4FF]">
+                      <span className="text-sm font-bold font-mono text-[#1675D1]">
                         {inc.node_id}
                       </span>
                     </div>
                   </div>
 
                   {/* Step by step field checklist */}
-                  <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-4 space-y-3">
-                    <p className="caption-3 text-white flex items-center gap-2">
-                      <ClipboardText className="w-4 h-4 text-[#00D4FF]" />
+                  <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-4 space-y-3">
+                    <p className="text-xs font-semibold text-[#06264B] flex items-center gap-2">
+                      <ClipboardText className="w-4 h-4 text-[#1675D1]" />
                       <span>Field Valve &amp; Isolation Checklist</span>
                     </p>
                     <div className="space-y-2">
@@ -190,7 +190,7 @@ function FieldConsoleContent() {
                           <label
                             key={step}
                             htmlFor={`checklist-${inc.id}-${sIdx}`}
-                            className="flex items-start gap-3 cursor-pointer caption-2 text-slate-300"
+                            className="flex items-start gap-3 cursor-pointer text-xs text-[#334E68]"
                           >
                             <input
                               id={`checklist-${inc.id}-${sIdx}`}
@@ -198,9 +198,9 @@ function FieldConsoleContent() {
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleStep(inc.id, sIdx)}
-                              className="mt-1 rounded border-[#1E90FF]/40 bg-[#09101D] text-[#22C55E]"
+                              className="mt-0.5 rounded border-[#B8D4EE] bg-white text-[#1675D1]"
                             />
-                            <span className={checked ? "line-through text-slate-500" : ""}>
+                            <span className={checked ? "line-through text-[#627D98]" : ""}>
                               {step}
                             </span>
                           </label>
@@ -217,7 +217,7 @@ function FieldConsoleContent() {
                       href={mapsHref}
                       target={coords ? "_blank" : undefined}
                       rel={coords ? "noopener noreferrer" : undefined}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/35 px-3 py-2 button-xsm text-[#00D4FF] hover:text-white"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#EAF4FC] border border-[#B8D4EE] px-3 py-2 text-xs font-semibold text-[#1675D1] hover:bg-[#DCEBFA]"
                     >
                       <MapPin className="w-4 h-4" />
                       <span>Site Route</span>
@@ -225,7 +225,7 @@ function FieldConsoleContent() {
                     </a>
                     <Link
                       href={`/incidents/${encodeURIComponent(inc.id)}`}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/25 px-3 py-2 button-xsm text-slate-200 hover:text-white"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#F4F7FA] border border-[#DCE7F4] px-3 py-2 text-xs font-semibold text-[#06264B] hover:bg-[#EAF4FC]"
                     >
                       <span>Leak Dossier</span>
                     </Link>
@@ -240,7 +240,7 @@ function FieldConsoleContent() {
                         inc.status === "resolved"
                       }
                       onClick={() => void updateStatus(inc.id, "in_progress")}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#2D2212] border border-[#F5A524] px-3 py-2 button-xsm text-[#F5A524] disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-50"
                     >
                       <Wrench className="w-3.5 h-3.5" />
                       <span>
@@ -251,7 +251,7 @@ function FieldConsoleContent() {
                       type="button"
                       disabled={busyId === inc.id || inc.status === "resolved"}
                       onClick={() => void updateStatus(inc.id, "resolved")}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#112A27] border border-[#22C55E] px-3 py-2 button-xsm text-[#22C55E] disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 disabled:opacity-50"
                     >
                       <CheckCircle className="w-3.5 h-3.5" />
                       <span>{inc.status === "resolved" ? "Resolved" : "Mark Resolved"}</span>

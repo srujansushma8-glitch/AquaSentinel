@@ -82,9 +82,9 @@ export function UserManagementPanel() {
     <section aria-labelledby="users-admin-heading" className="aqua-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="users-admin-heading" className="text-base font-semibold tracking-tight flex items-center gap-2">
-            <Shield className="w-4 h-4 text-[#00D4FF]" />
-            9 · System Administrator — User &amp; Role Management
+          <h2 id="users-admin-heading" className="text-base font-semibold tracking-tight flex items-center gap-2 text-[#06264B]">
+            <Shield className="w-4 h-4 text-[#1675D1]" />
+            System Administrator — User &amp; Role Management
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
             Provision municipal operator accounts and manage role/ward access scopes (Admin Only)
@@ -94,7 +94,7 @@ export function UserManagementPanel() {
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E90FF]/20 hover:bg-[#1E90FF]/35 border border-[#00D4FF]/40 px-3.5 py-2 text-xs font-semibold text-[#00D4FF]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#EAF4FC] hover:bg-[#DCEBFA] border border-[#B8D4EE] px-3.5 py-2 text-xs font-semibold text-[#1675D1]"
         >
           <UserPlus className="w-3.5 h-3.5" />
           <span>{showForm ? "Cancel" : "Provision User"}</span>
@@ -102,7 +102,7 @@ export function UserManagementPanel() {
       </div>
 
       {error && (
-        <div className="rounded-xl bg-[#FF5A5F]/15 border border-[#FF5A5F]/40 px-3 py-2 text-xs text-rose-200">
+        <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-700">
           {error}
         </div>
       )}
@@ -110,7 +110,7 @@ export function UserManagementPanel() {
       {showForm && (
         <form
           onSubmit={handleCreate}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 rounded-2xl bg-[#08101E] border border-sky-400/20 p-4 text-xs"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 rounded-2xl bg-[#F4F7FA] border border-[#DCE7F4] p-4 text-xs"
         >
           <input
             id="provision-employee-id"
@@ -120,7 +120,7 @@ export function UserManagementPanel() {
             placeholder="Employee ID (e.g. AS-WRD-003)"
             value={empId}
             onChange={(e) => setEmpId(e.target.value)}
-            className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
+            className="rounded-lg bg-white border border-[#DCE7F4] px-3 py-2 text-[#06264B]"
           />
           <input
             id="provision-email"
@@ -132,7 +132,7 @@ export function UserManagementPanel() {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
+            className="rounded-lg bg-white border border-[#DCE7F4] px-3 py-2 text-[#06264B]"
           />
           <input
             id="provision-full-name"
@@ -143,7 +143,7 @@ export function UserManagementPanel() {
             placeholder="Full Name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
+            className="rounded-lg bg-white border border-[#DCE7F4] px-3 py-2 text-[#06264B]"
           />
           <select
             id="provision-role"
@@ -151,7 +151,7 @@ export function UserManagementPanel() {
             aria-label="Account Role"
             value={role}
             onChange={(e) => setRole(e.target.value as RoleName)}
-            className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
+            className="rounded-lg bg-white border border-[#DCE7F4] px-3 py-2 text-[#06264B]"
           >
             <option value="city_engineer">City Engineer</option>
             <option value="ward_engineer">Ward Engineer</option>
@@ -166,7 +166,7 @@ export function UserManagementPanel() {
             value={wardId}
             onChange={(e) => setWardId(e.target.value)}
             disabled={role === "system_admin" || role === "city_engineer"}
-            className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white disabled:opacity-40"
+            className="rounded-lg bg-white border border-[#DCE7F4] px-3 py-2 text-[#06264B] disabled:opacity-40"
           />
           <input
             id="provision-password"
@@ -179,7 +179,7 @@ export function UserManagementPanel() {
             placeholder="Initial Password (min 8 chars)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
+            className="rounded-lg bg-white border border-[#DCE7F4] px-3 py-2 text-[#06264B]"
           />
           {role === "field_crew" && (
             <input
@@ -189,13 +189,13 @@ export function UserManagementPanel() {
               placeholder="Assigned Team ID (e.g. team-alpha)"
               value={teamId}
               onChange={(e) => setTeamId(e.target.value)}
-              className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
+              className="rounded-lg bg-white border border-[#DCE7F4] px-3 py-2 text-[#06264B]"
             />
           )}
           <div className="sm:col-span-2 lg:col-span-3 flex justify-end">
             <button
               type="submit"
-              className="rounded-lg bg-[#1E90FF] hover:bg-[#00A8FF] px-4 py-2 font-semibold text-white"
+              className="rounded-lg bg-[#1675D1] hover:bg-[#1362B0] px-4 py-2 font-semibold text-white"
             >
               Create Account
             </button>
@@ -204,12 +204,12 @@ export function UserManagementPanel() {
       )}
 
       {loading ? (
-        <div className="h-24 animate-pulse rounded-xl bg-[#08101E]" />
+        <div className="h-24 animate-pulse rounded-xl bg-[#F4F7FA]" />
       ) : (
-        <div className="responsive-table-wrap rounded-xl border border-sky-400/15">
+        <div className="responsive-table-wrap rounded-xl border border-[#DCE7F4]">
           <table className="responsive-table text-xs">
             <thead>
-              <tr className="text-left text-slate-400">
+              <tr className="text-left text-[#334E68]">
                 <th className="px-3 py-2.5">Employee ID</th>
                 <th className="px-3 py-2.5">Name / Email</th>
                 <th className="px-3 py-2.5">Role</th>
@@ -218,22 +218,22 @@ export function UserManagementPanel() {
                 <th className="px-3 py-2.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-sky-400/10">
+            <tbody className="divide-y divide-[#EAF4FC]">
               {users.map((u) => (
-                <tr key={u.id} className="hover:bg-[#0B2A4A]/35">
-                  <td className="px-3 py-2.5 font-mono text-[#00D4FF]" data-label="Employee ID">
+                <tr key={u.id} className="hover:bg-[#EAF4FC]">
+                  <td className="px-3 py-2.5 font-mono font-semibold text-[#1675D1]" data-label="Employee ID">
                     {u.employee_id}
                   </td>
                   <td className="px-3 py-2.5" data-label="User">
-                    <div className="font-semibold text-white">{u.full_name}</div>
-                    <div className="text-[11px] text-slate-400">{u.email}</div>
+                    <div className="font-semibold text-[#06264B]">{u.full_name}</div>
+                    <div className="text-[11px] text-[#627D98]">{u.email}</div>
                   </td>
                   <td className="px-3 py-2.5" data-label="Role">
-                    <span className="rounded-full bg-[#1E90FF]/15 border border-[#1E90FF]/35 px-2.5 py-0.5 text-[11px] font-medium text-sky-200">
+                    <span className="rounded-full bg-[#EAF4FC] border border-[#B8D4EE] px-2.5 py-0.5 text-[11px] font-medium text-[#1675D1]">
                       {u.role_label}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 font-mono text-slate-300" data-label="Scope">
+                  <td className="px-3 py-2.5 font-mono text-[#334E68]" data-label="Scope">
                     {u.assigned_team_id
                       ? `${u.assigned_ward_id} / ${u.assigned_team_id}`
                       : u.assigned_ward_id ?? "City-Wide"}
@@ -241,7 +241,7 @@ export function UserManagementPanel() {
                   <td className="px-3 py-2.5" data-label="Status">
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                        u.is_active ? "text-[#22C55E]" : "text-[#FF5A5F]"
+                        u.is_active ? "text-emerald-700" : "text-red-700"
                       }`}
                     >
                       {u.is_active ? (
@@ -257,7 +257,7 @@ export function UserManagementPanel() {
                       <button
                         type="button"
                         onClick={() => void toggleActive(u)}
-                        className="rounded-lg border border-sky-400/25 px-2.5 py-1 text-[11px] text-slate-200 hover:border-[#00D4FF]"
+                        className="rounded-lg border border-[#DCE7F4] bg-white px-2.5 py-1 text-[11px] font-medium text-[#06264B] hover:border-[#1675D1]"
                       >
                         {u.is_active ? "Deactivate" : "Reactivate"}
                       </button>

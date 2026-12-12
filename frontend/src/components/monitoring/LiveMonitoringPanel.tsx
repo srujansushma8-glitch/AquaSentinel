@@ -31,11 +31,11 @@ export function LiveMonitoringPanel() {
     <section aria-labelledby="monitoring-heading" className="aqua-card aqua-section-isolated p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="monitoring-heading" className="text-base font-semibold tracking-tight">
-            3 · Live Sensor Monitoring
+          <h2 id="monitoring-heading" className="text-base font-semibold tracking-tight text-[#06264B]">
+            Live Sensor Monitoring
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Chronological flow rate (L/s), pressure (bar), sensor connectivity, and abnormal flags
+            Chronological flow rate (L/s), pressure (bar), sensor connectivity, and abnormal flags (DEMO / SIMULATED)
           </p>
         </div>
 
@@ -70,7 +70,7 @@ export function LiveMonitoringPanel() {
             style={{
               backgroundColor: abnormalOnly ? "var(--status-critical-soft)" : "var(--bg-inset)",
               borderColor: abnormalOnly ? "var(--border-critical)" : "var(--border-subtle)",
-              color: abnormalOnly ? "#fca5a5" : "var(--text-secondary)",
+              color: abnormalOnly ? "#B91C1C" : "var(--text-secondary)",
             }}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
@@ -115,10 +115,10 @@ export function LiveMonitoringPanel() {
                   style={{ backgroundColor: "var(--bg-surface)" }}
                 >
                   <span className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                    <Waves className="h-3 w-3 text-cyan-400" />
+                    <Waves className="h-3 w-3 text-[#1675D1]" />
                     Flow
                   </span>
-                  <span className="mt-0.5 block font-semibold tabular-nums">
+                  <span className="mt-0.5 block font-semibold tabular-nums text-[#06264B]">
                     {latest ? `${latest.flow_lps.toFixed(1)} L/s` : "No signal"}
                   </span>
                 </div>
@@ -128,12 +128,12 @@ export function LiveMonitoringPanel() {
                   style={{ backgroundColor: "var(--bg-surface)" }}
                 >
                   <span className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                    <Gauge className="h-3 w-3 text-sky-400" />
+                    <Gauge className="h-3 w-3 text-[#1675D1]" />
                     Pressure
                   </span>
                   <span
                     className={`mt-0.5 block font-semibold tabular-nums ${
-                      isAbnormal ? "text-red-300" : ""
+                      isAbnormal ? "text-red-700" : "text-[#06264B]"
                     }`}
                   >
                     {latest ? `${latest.pressure_bar.toFixed(2)} bar` : "No signal"}
@@ -142,7 +142,7 @@ export function LiveMonitoringPanel() {
               </div>
 
               {isAbnormal && latest?.anomaly_reason && (
-                <p className="mt-2 line-clamp-2 text-[11px] text-amber-300">
+                <p className="mt-2 line-clamp-2 text-[11px] font-medium text-amber-800">
                   Alert: {latest.anomaly_reason}
                 </p>
               )}
@@ -181,7 +181,7 @@ export function LiveMonitoringPanel() {
               filteredReadings.map((r) => (
                 <tr
                   key={r.event_id}
-                  className="border-t transition-colors hover:bg-slate-900/40"
+                  className="border-t transition-colors hover:bg-[#EAF4FC]"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
                   <td data-label="Observed" className="px-3 py-2.5 tabular-nums whitespace-nowrap">
@@ -207,7 +207,7 @@ export function LiveMonitoringPanel() {
                   </td>
                   <td data-label="Indicator" className="px-3 py-2.5">
                     {r.is_abnormal ? (
-                      <span className="text-amber-300">
+                      <span className="text-amber-800 font-medium">
                         {r.anomaly_reason ?? "Abnormal reading threshold"}
                       </span>
                     ) : (

@@ -37,7 +37,7 @@ export function FaqSection() {
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <section id="faq" className="py-24 bg-[#0B1220]">
+    <section id="faq" className="py-24 bg-[#0F1A2E]">
       <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12">
         <SectionReveal className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Left Framing & Evaluation Assurance */}

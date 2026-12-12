@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  ChartBar,
   Drop,
   ShieldCheck,
   SignIn,
@@ -21,16 +20,16 @@ const NAV_LINKS = [
   { label: "About", href: "/about", anchor: "#about", id: "about" },
   { label: "Features", href: "/features", anchor: "#features", id: "features" },
   { label: "Technology", href: "/technology", anchor: "#technology", id: "technology" },
-  { label: "Our Team", href: "/team", anchor: "#our-team", id: "our-team" },
+  { label: "Contact", href: "/#contact", anchor: "#contact", id: "contact" },
 ];
 
 const OPS_MOBILE_LINKS = [
   { label: "Dashboard", href: "/dashboard" },
-  { label: "Live Map", href: "/live-map" },
-  { label: "Repair Queue", href: "/repairs" },
+  { label: "Live Pipeline Map", href: "/live-map" },
+  { label: "Leak Detection", href: "/leak-detection" },
   { label: "Equity Impact", href: "/impact" },
-  { label: "Sensors & Sync", href: "/sensors" },
-  { label: "Field Crew Console", href: "/field" },
+  { label: "Repair Management", href: "/repairs" },
+  { label: "Sensor Monitoring", href: "/sensors" },
 ];
 
 export function Navbar() {
@@ -42,7 +41,11 @@ export function Navbar() {
   const [activeSection, setActiveSection] = useState("hero");
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Use IntersectionObserver instead of unthrottled scroll listener (skill.md B7)
+  const launchHref =
+    isAuthenticated && user
+      ? user.default_route ?? DASHBOARD_ROUTE
+      : `/login?next=${encodeURIComponent(DASHBOARD_ROUTE)}`;
+
   useEffect(() => {
     if (!isHome) return;
     const observers: IntersectionObserver[] = [];
@@ -58,7 +61,7 @@ export function Navbar() {
             }
           }
         },
-        { rootMargin: "-30% 0px -55% 0px", threshold: 0.05 }
+        { rootMargin: "-25% 0px -60% 0px", threshold: 0.05 }
       );
       obs.observe(el);
       observers.push(obs);
@@ -86,27 +89,26 @@ export function Navbar() {
 
   return (
     <>
-      <header className="fixed top-4 inset-x-0 z-50 px-4 sm:px-6 pointer-events-none">
-        <div className="mx-auto max-w-[1200px] pointer-events-auto rounded-2xl bg-[#0F1A2E]/85 backdrop-blur-xl border border-[#1E90FF]/25 px-4 py-2 flex items-center justify-between gap-4 shadow-[0_12px_32px_rgba(2,6,23,0.55)]">
-          {/* Brand Logo */}
+      <header className="sticky top-0 inset-x-0 z-50 bg-[#061831]/95 backdrop-blur-md border-b border-white/10">
+        <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+          {/* Left: Brand Logo */}
           <Link
             href="/"
-            className="flex items-center gap-2 shrink-0 rounded-xl px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
+            className="flex items-center gap-2.5 shrink-0 rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
             aria-label="AquaSentinel Home"
           >
-            <span className="w-8 h-8 rounded-lg bg-[#13213A] border border-[#1E90FF]/40 flex items-center justify-center">
-              <Drop className="w-5 h-5 text-[#00D4FF]" weight="fill" />
+            <span className="w-8 h-8 rounded-lg bg-[#0D2B52] border border-[#389BFF]/40 flex items-center justify-center shadow-[0_0_16px_rgba(30,144,255,0.28)]">
+              <Drop className="w-5 h-5 text-[#38BDF8]" weight="fill" />
             </span>
-            <span className="title-3 tracking-tight">
-              <span className="text-white font-semibold">Aqua</span>
-              <span className="text-[#1E90FF] font-semibold">Sentinel</span>
+            <span className="text-lg font-semibold tracking-tight text-white">
+              Aqua<span className="text-[#389BFF]">Sentinel</span>
             </span>
           </Link>
 
-          {/* Desktop Navigation Links */}
+          {/* Center: Navigation Links matching IMAGE 2 */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6"
+            className="hidden lg:flex items-center gap-7"
           >
             {NAV_LINKS.map((item) => {
               const isActive = isHome
@@ -118,7 +120,7 @@ export function Navbar() {
                   key={item.id}
                   href={targetHref}
                   aria-current={isActive ? "page" : undefined}
-                  className={`relative py-2 title-4 motion-aqua-hover rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF] ${
+                  className={`relative py-2 text-sm font-medium transition-colors duration-200 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
                     isActive
                       ? "text-white"
                       : "text-slate-300 hover:text-white"
@@ -126,70 +128,72 @@ export function Navbar() {
                 >
                   {item.label}
                   {isActive && (
-                    <span className="absolute inset-x-2 bottom-0.5 h-0.5 rounded-full bg-[#00D4FF]" />
+                    <span className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[#389BFF]" />
                   )}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Auth + Dashboard Actions */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Auth Status + Launch Dashboard Pill */}
+          <div className="flex items-center gap-2.5 shrink-0">
             {isAuthenticated && user ? (
               <>
-                <span className="hidden lg:inline-flex items-center gap-1.5 rounded-xl bg-[#13213A] border border-[#1E90FF]/30 px-3 py-2 caption-3 text-[#00D4FF]">
-                  <ShieldCheck className="w-4 h-4" weight="duotone" />
+                <Link
+                  href="/profile"
+                  className="hidden xl:inline-flex items-center gap-1.5 rounded-lg bg-[#0C264A] border border-[#389BFF]/30 px-3 py-1.5 text-xs font-medium text-[#7CC4FF] hover:text-white"
+                >
+                  <ShieldCheck className="w-4 h-4 text-[#38BDF8]" weight="duotone" />
                   <span>{user.role_label}</span>
-                </span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#13213A] hover:bg-[#1C3154] active:scale-[0.98] border border-[#FF5A5F]/40 px-3 py-2 button-xsm text-rose-200 motion-aqua-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-[#1A2033] hover:bg-[#2A1C2A] border border-[#FF5A5F]/40 px-3 py-2 text-xs font-semibold text-rose-200 transition-colors"
                 >
-                  <SignOut className="w-4 h-4" />
+                  <SignOut className="w-3.5 h-3.5" />
                   <span>Logout</span>
                 </button>
               </>
             ) : (
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#13213A] hover:bg-[#1C3154] active:scale-[0.98] border border-[#1E90FF]/35 px-3 py-2 button-sm text-slate-200 hover:text-white motion-aqua-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-[#0C264A] hover:bg-[#133361] border border-white/15 px-3.5 py-2 text-xs font-medium text-slate-200 hover:text-white transition-colors"
               >
-                <SignIn className="w-4 h-4 text-[#00D4FF]" />
+                <SignIn className="w-3.5 h-3.5 text-[#38BDF8]" />
                 <span>Sign in</span>
               </Link>
             )}
 
             <Link
-              href={user?.default_route ?? DASHBOARD_ROUTE}
-              className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] active:scale-[0.98] px-3 py-2 button-sm text-white motion-aqua-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
+              href={launchHref}
+              className="hidden sm:inline-flex items-center gap-2 rounded-lg bg-[#1B75FF] hover:bg-[#3388FF] active:scale-[0.98] px-4 py-2 text-sm font-medium text-white shadow-[0_4px_14px_rgba(27,117,255,0.35)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
             >
-              <ChartBar className="w-4 h-4" weight="bold" />
-              <span>Launch dashboard</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>Launch Dashboard</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
 
-            {/* Animated Line Morph Mobile Menu Toggle (skill.md B7) */}
+            {/* Mobile Hamburger Button */}
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-expanded={mobileOpen}
               aria-controls="mobile-fullscreen-menu"
               aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-              className="md:hidden w-10 h-10 rounded-xl bg-[#13213A] border border-[#1E90FF]/35 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
+              className="lg:hidden w-10 h-10 rounded-lg bg-[#0D2B52] border border-white/15 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
             >
               <span
-                className={`w-5 h-0.5 bg-white rounded-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`w-5 h-0.5 bg-white rounded-full transition-transform duration-300 ${
                   mobileOpen ? "translate-y-2 rotate-45" : ""
                 }`}
               />
               <span
-                className={`w-5 h-0.5 bg-[#00D4FF] rounded-full transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`w-5 h-0.5 bg-[#38BDF8] rounded-full transition-opacity duration-200 ${
                   mobileOpen ? "opacity-0" : "opacity-100"
                 }`}
               />
               <span
-                className={`w-5 h-0.5 bg-white rounded-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`w-5 h-0.5 bg-white rounded-full transition-transform duration-300 ${
                   mobileOpen ? "-translate-y-2 -rotate-45" : ""
                 }`}
               />
@@ -198,7 +202,7 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Full Height Mobile Menu Drawer (skill.md B7) */}
+      {/* Mobile Menu Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -209,71 +213,50 @@ export function Navbar() {
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.35, ease: AQUA_EASE }}
-            className="fixed inset-0 z-40 h-dvh bg-[#0B1220]/96 backdrop-blur-2xl pt-24 px-6 pb-8 flex flex-col justify-between overflow-y-auto md:hidden"
+            transition={{ duration: 0.25, ease: AQUA_EASE }}
+            className="fixed inset-0 z-40 h-dvh bg-[#061831]/98 backdrop-blur-xl pt-20 px-6 pb-8 flex flex-col justify-between overflow-y-auto lg:hidden"
           >
-            <nav aria-label="Mobile navigation" className="flex flex-col gap-3">
-              {NAV_LINKS.map((item, idx) => {
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-2.5">
+              {NAV_LINKS.map((item) => {
                 const isActive = isHome
                   ? activeSection === item.id
                   : pathname === item.href;
-                const delaySec = Math.min(idx * 0.06, 0.36);
                 return (
-                  <motion.div
+                  <Link
                     key={item.id}
-                    initial={
-                      prefersReducedMotion
-                        ? { opacity: 0 }
-                        : { opacity: 0, y: 24 }
-                    }
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: delaySec, ease: AQUA_EASE }}
+                    href={isHome ? item.anchor : item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`block rounded-xl px-4 py-3 text-base font-medium border ${
+                      isActive
+                        ? "bg-[#0D2B52] border-[#389BFF] text-white"
+                        : "bg-[#091E3C] border-white/10 text-slate-200"
+                    }`}
                   >
-                    <Link
-                      href={isHome ? item.anchor : item.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={`block rounded-xl px-4 py-3 heading-6 border ${
-                        isActive
-                          ? "bg-[#13213A] border-[#00D4FF]/50 text-[#00D4FF]"
-                          : "bg-[#0F1A2E] border-[#1E90FF]/20 text-white"
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  </motion.div>
+                    {item.label}
+                  </Link>
                 );
               })}
 
-              <motion.div
-                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.36, ease: AQUA_EASE }}
-                className="pt-4 grid grid-cols-2 gap-2"
-              >
+              <div className="pt-4 grid grid-cols-2 gap-2">
                 {OPS_MOBILE_LINKS.map((op) => (
                   <Link
                     key={op.href}
-                    href={op.href}
+                    href={isAuthenticated ? op.href : `/login?next=${encodeURIComponent(op.href)}`}
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-xl bg-[#13213A] border border-[#1E90FF]/25 px-3 py-2 caption-3 text-slate-200 text-center"
+                    className="rounded-xl bg-[#0C264A] border border-white/10 px-3 py-2 text-xs font-medium text-slate-200 text-center"
                   >
                     {op.label}
                   </Link>
                 ))}
-              </motion.div>
+              </div>
             </nav>
 
-            <motion.div
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.4, ease: AQUA_EASE }}
-              className="space-y-3 pt-6"
-            >
+            <div className="space-y-3 pt-6">
               {isAuthenticated && user ? (
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#13213A] border border-[#FF5A5F]/45 px-4 py-3 button-sm text-rose-200"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#2A1622] border border-[#FF5A5F]/45 px-4 py-3 text-sm font-semibold text-rose-200"
                 >
                   <SignOut className="w-4 h-4" />
                   <span>Logout ({user.role_label})</span>
@@ -282,22 +265,21 @@ export function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#13213A] border border-[#1E90FF]/45 px-4 py-3 button-md text-white"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0D2B52] border border-white/15 px-4 py-3 text-sm font-semibold text-white"
                 >
-                  <SignIn className="w-4 h-4 text-[#00D4FF]" />
-                  <span>Sign in to console</span>
+                  <SignIn className="w-4 h-4 text-[#38BDF8]" />
+                  <span>Sign in to Console</span>
                 </Link>
               )}
               <Link
-                href={user?.default_route ?? DASHBOARD_ROUTE}
+                href={launchHref}
                 onClick={() => setMobileOpen(false)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E90FF] px-4 py-3 button-md text-white"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1B75FF] px-4 py-3 text-sm font-semibold text-white"
               >
-                <ChartBar className="w-4 h-4" weight="bold" />
-                <span>Launch dashboard</span>
+                <span>Launch Dashboard</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

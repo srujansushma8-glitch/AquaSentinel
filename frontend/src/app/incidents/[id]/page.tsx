@@ -100,9 +100,9 @@ function IncidentDossierContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/repairs"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#13213A] border border-[#1E90FF]/35 px-4 py-2 button-sm text-slate-200 hover:text-white"
+          className="inline-flex items-center gap-2 rounded-lg bg-white border border-[#DCE7F4] px-4 py-2 text-xs font-semibold text-[#06264B] hover:bg-[#EAF4FC] transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 text-[#00D4FF]" />
+          <ArrowLeft className="w-4 h-4 text-[#1675D1]" />
           <span>Back to Repair Queue</span>
         </Link>
 
@@ -117,7 +117,7 @@ function IncidentDossierContent() {
                 detail.incident.status === "resolved"
               }
               onClick={() => void handleApprove()}
-              className="rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] px-4 py-2 button-sm text-white disabled:opacity-50"
+              className="rounded-lg bg-[#1675D1] hover:bg-[#1362B0] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
               Approve Repair Dispatch
             </button>
@@ -133,7 +133,7 @@ function IncidentDossierContent() {
                   detail.incident.status === "resolved"
                 }
                 onClick={() => void handleStatusUpdate("in_progress")}
-                className="rounded-xl bg-[#2D2212] border border-[#F5A524] px-4 py-2 button-sm text-[#F5A524] disabled:opacity-50"
+                className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-2 text-xs font-semibold text-amber-800 disabled:opacity-50"
               >
                 Mark In Progress
               </button>
@@ -141,7 +141,7 @@ function IncidentDossierContent() {
                 type="button"
                 disabled={actionBusy || !detail || detail.incident.status === "resolved"}
                 onClick={() => void handleStatusUpdate("resolved")}
-                className="rounded-xl bg-[#112A27] border border-[#22C55E] px-4 py-2 button-sm text-[#22C55E] disabled:opacity-50"
+                className="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2 text-xs font-semibold text-emerald-700 disabled:opacity-50"
               >
                 Mark Resolved
               </button>
@@ -151,62 +151,62 @@ function IncidentDossierContent() {
       </div>
 
       {actionNote && (
-        <div className="rounded-2xl bg-[#112A27] border border-[#22C55E] px-4 py-3 body-6 text-emerald-200">
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-800">
           {actionNote}
         </div>
       )}
 
       {loading ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 h-80 rounded-2xl bg-[#13213A] border border-[#1E90FF]/25 animate-pulse" />
-          <div className="lg:col-span-5 h-80 rounded-2xl bg-[#13213A] border border-[#1E90FF]/25 animate-pulse" />
+          <div className="lg:col-span-7 h-80 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />
+          <div className="lg:col-span-5 h-80 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />
         </div>
       ) : error || !detail ? (
-        <div className="rounded-2xl bg-[#2B1622] border border-[#FF5A5F] p-6 body-6 text-rose-200">
+        <div className="rounded-2xl bg-red-50 border border-red-200 p-6 text-xs font-medium text-red-700">
           {error ?? "Incident details unavailable."}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-6">
-            <section className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 space-y-4">
+            <section className="rounded-2xl bg-white border border-[#DCE7F4] p-6 space-y-4 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                  <Warning className="w-5 h-5 text-[#FF5A5F]" weight="fill" />
-                  <h2 className="heading-6 text-white">Hydraulic Summary</h2>
+                  <Warning className="w-5 h-5 text-red-600" weight="fill" />
+                  <h2 className="text-base font-bold text-[#06264B]">Hydraulic Summary</h2>
                 </div>
-                <span className="rounded-full bg-[#0F1A2E] border border-[#1E90FF]/35 px-3 py-1 caption-3 font-mono text-[#00D4FF]">
+                <span className="rounded-full bg-[#EAF4FC] border border-[#B8D4EE] px-3 py-1 text-xs font-mono font-semibold text-[#1675D1]">
                   {detail.incident.status.replaceAll("_", " ").toUpperCase()}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3">
-                  <span className="caption-5 text-slate-400 block">Ward</span>
-                  <span className="title-4 text-white">{detail.ward.name}</span>
+                <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3">
+                  <span className="text-[11px] text-[#627D98] block">Ward</span>
+                  <span className="text-xs font-semibold text-[#06264B]">{detail.ward.name}</span>
                 </div>
-                <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3">
-                  <span className="caption-5 text-slate-400 block">Loss Rate</span>
-                  <span className="title-4 font-mono text-[#FF5A5F]">
+                <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3">
+                  <span className="text-[11px] text-[#627D98] block">Loss Rate</span>
+                  <span className="text-xs font-bold font-mono text-red-700">
                     {detail.incident.estimated_loss_lph.toLocaleString()} L/hr
                   </span>
                 </div>
-                <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3">
-                  <span className="caption-5 text-slate-400 block">Affected People</span>
-                  <span className="title-4 font-mono text-white">
+                <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3">
+                  <span className="text-[11px] text-[#627D98] block">Affected People</span>
+                  <span className="text-xs font-bold font-mono text-[#06264B]">
                     {detail.incident.affected_population.toLocaleString()}
                   </span>
                 </div>
-                <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3">
-                  <span className="caption-5 text-slate-400 block">Node ID</span>
-                  <span className="title-4 font-mono text-[#00D4FF]">
+                <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3">
+                  <span className="text-[11px] text-[#627D98] block">Node ID</span>
+                  <span className="text-xs font-bold font-mono text-[#1675D1]">
                     {detail.node.id}
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 caption-2 text-slate-300">
-                  <MapPin className="w-4 h-4 text-[#00D4FF]" />
+              <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-[#334E68]">
+                  <MapPin className="w-4 h-4 text-[#1675D1]" />
                   <span>
                     Coordinates: {detail.node.lat.toFixed(5)}, {detail.node.lng.toFixed(5)} · Elevation:{" "}
                     {detail.node.elevation_m} m
@@ -214,7 +214,7 @@ function IncidentDossierContent() {
                 </div>
                 <Link
                   href="/live-map"
-                  className="caption-3 text-[#00D4FF] hover:text-white"
+                  className="text-xs font-semibold text-[#1675D1] hover:underline"
                 >
                   Locate on Live Map
                 </Link>
@@ -223,18 +223,18 @@ function IncidentDossierContent() {
 
             {/* Priority Breakdown */}
             {detail.priority && (
-              <section className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 space-y-4">
+              <section className="rounded-2xl bg-white border border-[#DCE7F4] p-6 space-y-4 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <Scales className="w-5 h-5 text-[#00D4FF]" weight="duotone" />
-                    <h2 className="heading-6 text-white">Equity Priority Breakdown</h2>
+                    <Scales className="w-5 h-5 text-[#1675D1]" weight="duotone" />
+                    <h2 className="text-base font-bold text-[#06264B]">Equity Priority Breakdown</h2>
                   </div>
-                  <span className="heading-5 font-mono text-[#00D4FF]">
+                  <span className="text-lg font-bold font-mono text-[#1675D1]">
                     {detail.priority.priority_score.toFixed(1)} / 100
                   </span>
                 </div>
 
-                <p className="body-6 text-slate-300">{detail.priority.rationale}</p>
+                <p className="text-xs text-[#334E68]">{detail.priority.rationale}</p>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
@@ -245,10 +245,10 @@ function IncidentDossierContent() {
                   ].map((factor) => (
                     <div
                       key={factor.k}
-                      className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3"
+                      className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3"
                     >
-                      <span className="caption-5 text-slate-400 block">{factor.k}</span>
-                      <span className="title-3 font-mono text-white">
+                      <span className="text-[11px] text-[#627D98] block">{factor.k}</span>
+                      <span className="text-sm font-bold font-mono text-[#06264B]">
                         {factor.v.toFixed(1)}
                       </span>
                     </div>
@@ -260,13 +260,13 @@ function IncidentDossierContent() {
 
           <div className="lg:col-span-5 space-y-6">
             {/* Crew Recommendations */}
-            <section className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 space-y-4">
+            <section className="rounded-2xl bg-white border border-[#DCE7F4] p-6 space-y-4 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
               <div className="flex items-center gap-2">
-                <Wrench className="w-5 h-5 text-[#F5A524]" weight="duotone" />
-                <h2 className="heading-6 text-white">Crew Advisories</h2>
+                <Wrench className="w-5 h-5 text-amber-600" weight="duotone" />
+                <h2 className="text-base font-bold text-[#06264B]">Crew Advisories</h2>
               </div>
               {detail.recommendations.length === 0 ? (
-                <p className="body-6 text-slate-400">
+                <p className="text-xs text-[#627D98]">
                   No active dispatch advisories assigned to this incident yet.
                 </p>
               ) : (
@@ -274,15 +274,15 @@ function IncidentDossierContent() {
                   {detail.recommendations.map((rec) => (
                     <div
                       key={rec.id}
-                      className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-4 space-y-2"
+                      className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-4 space-y-2"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="title-4 text-white">{rec.team_name}</span>
-                        <span className="caption-4 font-mono text-[#00D4FF]">
+                        <span className="text-xs font-semibold text-[#06264B]">{rec.team_name}</span>
+                        <span className="text-xs font-mono font-semibold text-[#1675D1]">
                           ETA {rec.estimated_eta_min} min
                         </span>
                       </div>
-                      <p className="caption-2 text-slate-300">{rec.rationale}</p>
+                      <p className="text-xs text-[#334E68]">{rec.rationale}</p>
                     </div>
                   ))}
                 </div>
@@ -290,26 +290,26 @@ function IncidentDossierContent() {
             </section>
 
             {/* History Log */}
-            <section className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 space-y-4">
+            <section className="rounded-2xl bg-white border border-[#DCE7F4] p-6 space-y-4 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
               <div className="flex items-center gap-2">
-                <Clock className="w-5 h-5 text-[#22C55E]" weight="duotone" />
-                <h2 className="heading-6 text-white">Audit Timeline</h2>
+                <Clock className="w-5 h-5 text-emerald-600" weight="duotone" />
+                <h2 className="text-base font-bold text-[#06264B]">Audit Timeline</h2>
               </div>
               <div className="space-y-3">
                 {detail.history.map((h) => (
                   <div
                     key={h.id}
-                    className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-3 space-y-1"
+                    className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3 space-y-1"
                   >
-                    <div className="flex items-center justify-between caption-4 font-mono">
-                      <span className="text-[#00D4FF] flex items-center gap-1">
+                    <div className="flex items-center justify-between text-[11px] font-mono">
+                      <span className="text-[#1675D1] font-semibold flex items-center gap-1">
                         <CheckCircle className="w-3.5 h-3.5" />
                         <span>{h.event_type}</span>
                       </span>
-                      <span className="text-slate-400">{formatShortTime(h.observed_at)}</span>
+                      <span className="text-[#627D98]">{formatShortTime(h.observed_at)}</span>
                     </div>
-                    <p className="caption-2 text-slate-200">{h.notes}</p>
-                    <p className="caption-5 text-slate-500">Actor: {h.actor}</p>
+                    <p className="text-xs text-[#06264B]">{h.notes}</p>
+                    <p className="text-[11px] text-[#627D98]">Actor: {h.actor}</p>
                   </div>
                 ))}
               </div>
@@ -325,9 +325,9 @@ export default function IncidentDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh bg-[#0B1220] p-6 space-y-6">
-          <div className="h-16 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse" />
-          <div className="h-96 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse" />
+        <div className="min-h-dvh bg-[#F4F7FA] p-6 space-y-6">
+          <div className="h-16 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />
+          <div className="h-96 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />
         </div>
       }
     >

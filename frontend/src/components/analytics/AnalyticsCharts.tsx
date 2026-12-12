@@ -27,11 +27,11 @@ export function AnalyticsCharts() {
     <section aria-labelledby="analytics-heading" className="aqua-card aqua-section-isolated p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="analytics-heading" className="text-base font-semibold tracking-tight">
-            7 · Network Analytics &amp; Water-Loss Benchmarks
+          <h2 id="analytics-heading" className="text-base font-semibold tracking-tight text-[#06264B]">
+            Network Analytics &amp; Water-Loss Benchmarks
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Flow &amp; pressure trends, ward incident distribution, benchmark targets, and loss metrics
+            Flow &amp; pressure trends, ward incident distribution, benchmark targets, and loss metrics (DEMO / SIMULATED)
           </p>
         </div>
 
@@ -64,25 +64,25 @@ export function AnalyticsCharts() {
         <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border p-3.5" style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}>
             <span className="text-xs" style={{ color: "var(--text-muted)" }}>Active Loss Rate</span>
-            <p className="mt-1 text-lg font-bold tabular-nums text-red-300">
+            <p className="mt-1 text-lg font-bold tabular-nums text-red-700">
               {loss.total_estimated_loss_lph.toLocaleString()} L/hr
             </p>
           </div>
           <div className="rounded-xl border p-3.5" style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}>
             <span className="text-xs" style={{ color: "var(--text-muted)" }}>Projected 24h Loss</span>
-            <p className="mt-1 text-lg font-bold tabular-nums">
+            <p className="mt-1 text-lg font-bold tabular-nums text-[#06264B]">
               {loss.projected_daily_loss_liters.toLocaleString()} L/day
             </p>
           </div>
           <div className="rounded-xl border p-3.5" style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}>
             <span className="text-xs" style={{ color: "var(--text-muted)" }}>Critical Incident Share</span>
-            <p className="mt-1 text-lg font-bold tabular-nums text-amber-300">
+            <p className="mt-1 text-lg font-bold tabular-nums text-amber-700">
               {loss.critical_share_pct.toFixed(1)}%
             </p>
           </div>
           <div className="rounded-xl border p-3.5" style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}>
             <span className="text-xs" style={{ color: "var(--text-muted)" }}>Est. Recoverable Savings</span>
-            <p className="mt-1 text-lg font-bold tabular-nums text-cyan-300">
+            <p className="mt-1 text-lg font-bold tabular-nums text-[#1675D1]">
               {loss.potential_savings_lph.toLocaleString()} L/hr
             </p>
           </div>
@@ -95,7 +95,7 @@ export function AnalyticsCharts() {
           className="rounded-xl border p-4"
           style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
         >
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-sky-300">
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#06264B]">
             Flow (L/s) &amp; Pressure (bar) Trend
           </h3>
           <div className="h-64 w-full min-w-0">
@@ -106,24 +106,25 @@ export function AnalyticsCharts() {
               >
                 <defs>
                   <linearGradient id="flowGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00d4ff" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#00d4ff" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#1675D1" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#1675D1" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="pressGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#38bdf8" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#56B8F5" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#56B8F5" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(56,189,248,0.12)" />
-                <XAxis dataKey="label" tick={{ fill: "#a8bddc", fontSize: 11 }} />
-                <YAxis yAxisId="flow" tick={{ fill: "#a8bddc", fontSize: 11 }} />
-                <YAxis yAxisId="pressure" orientation="right" tick={{ fill: "#a8bddc", fontSize: 11 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#DCE7F4" />
+                <XAxis dataKey="label" tick={{ fill: "#627D98", fontSize: 11 }} />
+                <YAxis yAxisId="flow" tick={{ fill: "#627D98", fontSize: 11 }} />
+                <YAxis yAxisId="pressure" orientation="right" tick={{ fill: "#627D98", fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0b1730",
-                    border: "1px solid rgba(56,189,248,0.3)",
+                    backgroundColor: "#FFFFFF",
+                    border: "1px solid #DCE7F4",
                     borderRadius: "0.5rem",
                     fontSize: "12px",
+                    color: "#06264B",
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
@@ -132,7 +133,7 @@ export function AnalyticsCharts() {
                   type="monotone"
                   dataKey="avg_flow_lps"
                   name="Avg Flow (L/s)"
-                  stroke="#00d4ff"
+                  stroke="#1675D1"
                   fill="url(#flowGrad)"
                   strokeWidth={2}
                 />
@@ -141,7 +142,7 @@ export function AnalyticsCharts() {
                   type="monotone"
                   dataKey="avg_pressure_bar"
                   name="Avg Pressure (bar)"
-                  stroke="#f59e0b"
+                  stroke="#56B8F5"
                   fill="url(#pressGrad)"
                   strokeWidth={2}
                 />
@@ -154,7 +155,7 @@ export function AnalyticsCharts() {
           className="rounded-xl border p-4"
           style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
         >
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-sky-300">
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#06264B]">
             Incident Severity by Ward
           </h3>
           <div className="h-64 w-full min-w-0">
@@ -163,15 +164,16 @@ export function AnalyticsCharts() {
                 data={analytics?.incident_trends ?? []}
                 margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(56,189,248,0.12)" />
-                <XAxis dataKey="bucket" tick={{ fill: "#a8bddc", fontSize: 11 }} />
-                <YAxis allowDecimals={false} tick={{ fill: "#a8bddc", fontSize: 11 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#DCE7F4" />
+                <XAxis dataKey="bucket" tick={{ fill: "#627D98", fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fill: "#627D98", fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0b1730",
-                    border: "1px solid rgba(56,189,248,0.3)",
+                    backgroundColor: "#FFFFFF",
+                    border: "1px solid #DCE7F4",
                     borderRadius: "0.5rem",
                     fontSize: "12px",
+                    color: "#06264B",
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />

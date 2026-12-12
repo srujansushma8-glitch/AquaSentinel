@@ -84,7 +84,7 @@ export function DashboardPreviewSection() {
   }, []);
 
   return (
-    <section id="dashboard-preview" className="py-24 bg-[#0F1A2E]">
+    <section id="dashboard-preview" className="py-24 bg-[#0B1220]">
       <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12">
         <SectionReveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div className="max-w-[680px] space-y-3">
@@ -113,7 +113,7 @@ export function DashboardPreviewSection() {
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
                 <span className="caption-3 font-mono text-white">
-                  Operations Preview · Demo data / Simulated ward
+                  Operations Preview · DEMO / SIMULATED
                 </span>
               </div>
               <span className="caption-4 font-mono text-[#00D4FF]">
@@ -166,7 +166,7 @@ export function DashboardPreviewSection() {
               <div className="lg:col-span-6 rounded-xl bg-[#09101D] border border-[#1E90FF]/25 p-4 flex flex-col justify-between gap-4">
                 <div className="flex items-center justify-between">
                   <span className="caption-3 font-mono text-[#00D4FF]">
-                    Simulated Spatial Topology
+                    DEMO / SIMULATED · Spatial Topology
                   </span>
                   <Link
                     href="/live-map"
@@ -230,7 +230,7 @@ export function DashboardPreviewSection() {
                           Rank #{item.rank} · {item.target_id}
                         </p>
                         <p className="caption-5 text-slate-400">
-                          {item.ward_id.replace("_", " ")} · Simulated
+                          {item.ward_id.replace("_", " ")} · DEMO / SIMULATED
                         </p>
                       </div>
                       <div className="text-right">

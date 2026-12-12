@@ -106,17 +106,17 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1675D1]">
                 Incident Dossier · {incidentId}
               </span>
-              <h3 className="mt-0.5 text-base font-semibold">
+              <h3 className="mt-0.5 text-base font-semibold text-[#06264B]">
                 {activeDetail?.incident.title ?? "Loading incident dossier..."}
               </h3>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 hover:bg-slate-800"
+              className="rounded-lg p-1.5 text-[#334E68] hover:bg-[#EAF4FC]"
               aria-label="Close incident dossier"
             >
               <X className="h-5 w-5" />
@@ -125,7 +125,7 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
 
           <div className="aqua-scroll space-y-4 p-5 text-xs">
             {loading && !activeDetail ? (
-              <div className="h-40 animate-pulse rounded-xl bg-slate-900/60" />
+              <div className="h-40 animate-pulse rounded-xl bg-[#F4F7FA]" />
             ) : activeDetail ? (
               <>
                 <div className="flex flex-wrap items-center gap-2">
@@ -144,7 +144,7 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
                     {activeDetail.incident.status}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 tabular-nums" style={{ borderColor: "var(--border-subtle)" }}>
-                    <Clock className="h-3.5 w-3.5 text-cyan-400" />
+                    <Clock className="h-3.5 w-3.5 text-[#1675D1]" />
                     Duration: {formatDuration(activeDetail.incident.duration_minutes)}
                   </span>
                   <span className="rounded-full border px-2.5 py-1 tabular-nums" style={{ borderColor: "var(--border-subtle)" }}>
@@ -173,7 +173,7 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
                   </div>
                   <div className="rounded-lg border p-3" style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}>
                     <span style={{ color: "var(--text-muted)" }}>Priority Rank</span>
-                    <p className="mt-1 text-base font-bold tabular-nums text-cyan-300">
+                    <p className="mt-1 text-base font-bold tabular-nums text-[#1675D1]">
                       #{activeDetail.priority?.priority_rank ?? "—"} ({activeDetail.priority?.priority_score.toFixed(1) ?? "—"})
                     </p>
                   </div>
@@ -184,7 +184,7 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
                     className="rounded-xl border p-4"
                     style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
                   >
-                    <div className="mb-2 flex items-center gap-1.5 font-semibold text-sky-300">
+                    <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#1675D1]">
                       <ShieldCheck className="h-4 w-4" />
                       <span>Equity Justification ({activeDetail.priority.scoring_model})</span>
                     </div>
@@ -198,11 +198,11 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
                     style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
                   >
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 font-semibold text-cyan-300">
+                      <span className="flex items-center gap-1.5 font-semibold text-[#1675D1]">
                         <Wrench className="h-4 w-4" />
                         Advisory Repair Recommendation
                       </span>
-                      <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-300">
+                      <span className="rounded-full bg-[#EAF4FC] border border-[#B8D4EE] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#1675D1]">
                         Advisory Only — Not Dispatched
                       </span>
                     </div>
@@ -226,7 +226,7 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
                     className="rounded-xl border p-4"
                     style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
                   >
-                    <h4 className="mb-2 font-semibold text-sky-300">Incident Timeline</h4>
+                    <h4 className="mb-2 font-semibold text-[#06264B]">Incident Timeline</h4>
                     <ul className="space-y-2">
                       {activeDetail.history.map((h) => (
                         <li
@@ -235,7 +235,7 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
                           style={{ borderColor: "var(--border-subtle)" }}
                         >
                           <div>
-                            <span className="font-semibold uppercase text-slate-200">
+                            <span className="font-semibold uppercase text-[#06264B]">
                               {h.event_type}
                             </span>{" "}
                             <span style={{ color: "var(--text-secondary)" }}>— {h.notes}</span>
@@ -265,7 +265,7 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
               style={{
                 backgroundColor: "var(--bg-inset)",
                 borderColor: "var(--border-strong)",
-                color: "var(--accent-cyan)",
+                color: "var(--accent-blue)",
               }}
             >
               Mark Acknowledged

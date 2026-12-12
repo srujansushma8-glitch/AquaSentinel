@@ -4,22 +4,28 @@ import { FinalCtaSection } from "@/components/FinalCtaSection";
 
 const SYSTEM_LAYERS = [
   {
-    layer: "Layer 01 · Hydraulic Twin",
+    layer: "Layer 01 · Python & WNTR/EPANET Simulation",
     stack: "Python · WNTR · EPANET · NumPy · Pandas",
     details:
-      "Simulates 12 to 45 virtual pipe junctions across 3 simulated wards with configurable random seeds, pipe material aging, leak bursts, and valve throttling.",
+      "Simulates 12 to 45 virtual pipe junctions across 3 sample wards with configurable random seeds, pipe material aging, leak bursts, and valve throttling (DEMO / SIMULATED).",
   },
   {
-    layer: "Layer 02 · Intelligence & RBAC API",
+    layer: "Layer 02 · Anomaly Detection & Priority Scoring",
+    stack: "Residual Engine · Equity Formula (0.35R+0.35I+0.20W+0.10D)",
+    details:
+      "Computes pressure/flow residuals, leak likelihood and sensor confidence, and human-impact priority scores across hospitals, schools, and residential communities.",
+  },
+  {
+    layer: "Layer 03 · FastAPI Backend & SQLite Offline Sync",
     stack: "FastAPI · Pydantic · SQLAlchemy · SQLite WAL",
     details:
-      "Enforces PBKDF2 SHA 256 session auth, ward level isolation, residual leak analysis, equity scoring, and idempotent offline batch synchronization.",
+      "Enforces PBKDF2 SHA-256 session auth, ward-level RBAC isolation, SimulationAdapter integration, and idempotent offline batch synchronization.",
   },
   {
-    layer: "Layer 03 · Interactive Client",
-    stack: "Next.js 16 · React 19 · Google Maps · Recharts · IndexedDB",
+    layer: "Layer 04 · Next.js, React & GIS Visualization",
+    stack: "Next.js 16 · React 19 · Google Maps · Leaflet · IndexedDB",
     details:
-      "Presents dark navy telemetry UI, Google Maps plus Leaflet fallback topology, offline outbox replay, and role tailored workspaces.",
+      "Presents clean municipal telemetry UI, interactive GIS pipeline mapping with Google Maps and Leaflet vector fallback, offline outbox replay, and role-tailored consoles.",
   },
 ];
 
@@ -36,84 +42,87 @@ const API_CONTRACT = [
 
 export default function TechnologyPage() {
   return (
-    <div className="min-h-dvh bg-[#0B1220] text-white">
+    <div className="min-h-dvh bg-[#F4F7FA] text-[#06264B]">
       <Navbar />
 
-      <main id="main-content" className="pt-28 pb-16">
-        <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12 space-y-14">
-          <section className="max-w-[680px] space-y-4">
-            <p className="caption-3 font-mono uppercase tracking-widest text-[#00D4FF]">
-              System Blueprint &amp; Contracts
-            </p>
-            <h1 className="heading-2 text-white">
-              Three decoupled layers from physical solver to offline browser ledger
+      <main id="main-content" className="pt-12 pb-16">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
+          <section className="max-w-[680px] space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1675D1]">
+                System Blueprint &amp; Contracts
+              </span>
+              <span className="h-[1px] w-14 bg-[#B8D4EE]" aria-hidden="true" />
+            </div>
+            <h1 className="font-serif-display text-3xl sm:text-5xl font-bold leading-tight text-[#06264B]">
+              Four decoupled layers from physical solver to offline browser ledger
             </h1>
-            <p className="body-3 text-slate-300">
+            <p className="text-sm sm:text-base text-[#334E68]">
               Inspect how AquaSentinel bridges deterministic WNTR hydraulic physics
               with transactional FastAPI security and resilient client caching.
             </p>
           </section>
 
-          {/* 3 Layer Architecture Matrix */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* 4 Layer Architecture Matrix */}
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {SYSTEM_LAYERS.map((item) => (
               <article
                 key={item.layer}
-                className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/25 p-6 space-y-4"
+                className="rounded-2xl bg-white border border-[#DCE7F4] p-6 space-y-3 shadow-[0_8px_24px_rgba(6,38,75,0.06)]"
               >
-                <span className="caption-3 font-mono text-[#00D4FF] block">
+                <span className="text-xs font-mono font-semibold text-[#1675D1] block">
                   {item.layer}
                 </span>
-                <h2 className="title-2 text-white">{item.stack}</h2>
-                <p className="body-6 text-slate-300">{item.details}</p>
+                <h2 className="text-base font-bold text-[#06264B]">{item.stack}</h2>
+                <p className="text-xs sm:text-sm text-[#334E68]">{item.details}</p>
               </article>
             ))}
           </section>
 
           {/* REST Contract Table */}
-          <section className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 sm:p-8 space-y-6">
+          <section className="rounded-2xl bg-white border border-[#DCE7F4] p-6 sm:p-8 space-y-6 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="heading-5 text-white">
+                <h2 className="text-xl font-bold text-[#06264B]">
                   REST &amp; Offline Adapter Reference
                 </h2>
-                <p className="caption-2 text-slate-400 mt-1">
+                <p className="text-xs text-[#627D98] mt-1">
                   Enforced via Pydantic schemas, UTC timestamps, and RBAC dependencies
                 </p>
               </div>
               <Link
-                href="/sensors"
-                className="rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] px-4 py-2 button-sm text-white"
+                href="/login?next=%2Fsensors"
+                className="rounded-lg bg-[#1675D1] hover:bg-[#1362B0] px-4 py-2 text-xs font-semibold text-white transition-colors"
               >
                 Inspect Live Telemetry
               </Link>
             </div>
 
-            <div className="responsive-table-wrap rounded-xl border border-[#1E90FF]/20">
+            <div className="responsive-table-wrap rounded-xl border border-[#DCE7F4]">
               <table className="responsive-table text-left">
                 <thead>
-                  <tr className="caption-3 font-mono text-[#00D4FF] border-b border-[#1E90FF]/20">
+                  <tr className="text-xs font-mono text-[#06264B] bg-[#EAF4FC] border-b border-[#DCE7F4]">
                     <th className="p-4">Method</th>
                     <th className="p-4">Endpoint</th>
                     <th className="p-4">Access Scope</th>
                     <th className="p-4">Responsibility</th>
                   </tr>
                 </thead>
-                <tbody className="caption-2 text-slate-300">
+                <tbody className="text-xs text-[#334E68]">
                   {API_CONTRACT.map((ep) => (
                     <tr
                       key={ep.path}
-                      className="border-t border-[#1E90FF]/15 bg-[#0F1A2E]"
+                      className="border-t border-[#EAF4FC] bg-white hover:bg-[#F4F7FA]"
                     >
                       <td data-label="Method" className="p-4 font-mono">
-                        <span className="rounded-lg bg-[#13213A] border border-[#1E90FF]/35 px-2 py-1 caption-3 text-[#00D4FF]">
+                        <span className="rounded-lg bg-[#EAF4FC] border border-[#B8D4EE] px-2 py-1 text-xs font-semibold text-[#1675D1]">
                           {ep.method}
                         </span>
                       </td>
-                      <td data-label="Endpoint" className="p-4 font-mono text-white">
+                      <td data-label="Endpoint" className="p-4 font-mono font-semibold text-[#06264B]">
                         {ep.path}
                       </td>
-                      <td data-label="Scope" className="p-4 font-mono text-slate-300">
+                      <td data-label="Scope" className="p-4 font-mono text-[#334E68]">
                         {ep.scope}
                       </td>
                       <td data-label="Purpose" className="p-4">

@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     env: str = "development"
     db_path: str = "data/aquasentinel.db"
     data_source: str = "mock_adapter"
-    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001"
     srujan_engine_url: str = ""
     seed_on_startup: bool = True
     enable_demo_auth: bool = True

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import "@fontsource/playfair-display/600.css";
+import "@fontsource/playfair-display/700.css";
 import "@fontsource/poppins/400.css";
 import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
@@ -42,11 +44,12 @@ export default function RootLayout({
       style={
         {
           "--font-sans": "'Poppins', system-ui, -apple-system, sans-serif",
+          "--font-serif": "'Playfair Display', Georgia, 'Times New Roman', serif",
           "--font-mono": "'Geist Mono', ui-monospace, SFMono-Regular, monospace",
         } as React.CSSProperties
       }
     >
-      <body className="min-h-dvh flex flex-col bg-[#0B1220] text-white">
+      <body className="min-h-dvh flex flex-col bg-[#F4F7FA] text-[#06264B]">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-[#1E90FF] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:outline-none focus:ring-2 focus:ring-[#00D4FF]"

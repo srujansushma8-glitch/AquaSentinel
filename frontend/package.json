@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
     "@fontsource/poppins": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "@types/google.maps": "^3.67.1",

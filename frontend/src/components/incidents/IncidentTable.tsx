@@ -38,11 +38,11 @@ export function IncidentTable({ onInspectIncident }: IncidentTableProps) {
     <section aria-labelledby="incidents-heading" className="aqua-card aqua-section-isolated p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="incidents-heading" className="text-base font-semibold tracking-tight">
-            4 · Incident Management
+          <h2 id="incidents-heading" className="text-base font-semibold tracking-tight text-[#06264B]">
+            Incident Management &amp; Leak Triage
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Suspected leak incidents ordered by Srujan priority rank with human-impact &amp; duration
+            Suspected leak incidents ordered by equity priority rank with human-impact &amp; duration (DEMO / SIMULATED)
           </p>
         </div>
 
@@ -144,14 +144,14 @@ export function IncidentTable({ onInspectIncident }: IncidentTableProps) {
               filtered.map((inc) => (
                 <tr
                   key={inc.id}
-                  className="border-t transition-colors hover:bg-slate-900/40"
+                  className="border-t transition-colors hover:bg-[#EAF4FC]"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
-                  <td data-label="Rank" className="px-3 py-3 font-bold tabular-nums text-cyan-300">
+                  <td data-label="Rank" className="px-3 py-3 font-bold tabular-nums text-[#1675D1]">
                     #{inc.priority_rank ?? "—"}
                   </td>
                   <td data-label="Incident" className="px-3 py-3">
-                    <p className="font-semibold text-slate-100">{inc.title}</p>
+                    <p className="font-semibold text-[#06264B]">{inc.title}</p>
                     <p className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>
                       {inc.id} · Loss: {inc.estimated_loss_lph.toLocaleString()} L/hr
                     </p>
@@ -177,7 +177,7 @@ export function IncidentTable({ onInspectIncident }: IncidentTableProps) {
                       {inc.affected_population.toLocaleString()} residents
                     </span>
                   </td>
-                  <td data-label="Priority Score" className="px-3 py-3 font-bold tabular-nums text-sky-300">
+                  <td data-label="Priority Score" className="px-3 py-3 font-bold tabular-nums text-[#1675D1]">
                     {inc.priority_score !== null ? inc.priority_score.toFixed(1) : "—"}
                   </td>
                   <td data-label="Duration" className="px-3 py-3 tabular-nums whitespace-nowrap">

@@ -69,20 +69,20 @@ export function PriorityAnalysisPanel() {
     <section aria-labelledby="priority-heading" className="aqua-card aqua-section-isolated p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="priority-heading" className="text-base font-semibold tracking-tight">
-            5 · Equity-Based Priority Analysis
+          <h2 id="priority-heading" className="text-base font-semibold tracking-tight text-[#06264B]">
+            Equity-Based Priority Analysis
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
             Scoring model:{" "}
-            <code className="text-sky-300">
-              {bundle?.priorities.scoring_model ?? "srujan-equity-v1"}
+            <code className="text-[#1675D1] font-semibold">
+              {bundle?.priorities.scoring_model ?? "equity-weighted-v1"}
             </code>{" "}
-            — consumed directly from Srujan&apos;s intelligence output without client recalculation
+            — consumed directly from backend priority analysis (DEMO / SIMULATED)
           </p>
         </div>
 
         <span
-          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs text-cyan-300"
+          className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold text-[#1675D1]"
           style={{
             backgroundColor: "var(--accent-cyan-soft)",
             borderColor: "var(--border-strong)",
@@ -108,9 +108,9 @@ export function PriorityAnalysisPanel() {
                 borderColor: isActive ? "var(--accent-cyan)" : "var(--border-subtle)",
               }}
             >
-              <span className="font-bold tabular-nums text-cyan-300">#{p.priority_rank}</span>
-              <span className="font-medium">{p.ward_name}</span>
-              <span className="rounded bg-slate-900/70 px-1.5 py-0.5 tabular-nums text-[11px] font-semibold">
+              <span className="font-bold tabular-nums text-[#1675D1]">#{p.priority_rank}</span>
+              <span className="font-medium text-[#06264B]">{p.ward_name}</span>
+              <span className="rounded bg-white border border-[#DCE7F4] px-1.5 py-0.5 tabular-nums text-[11px] font-semibold text-[#06264B]">
                 {p.priority_score.toFixed(1)}
               </span>
             </button>
@@ -128,10 +128,10 @@ export function PriorityAnalysisPanel() {
             <div>
               <div className="mb-3 flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1675D1]">
                     Rank #{activeItem.priority_rank} · {activeItem.ward_name}
                   </span>
-                  <h3 className="mt-0.5 text-sm font-semibold">{activeItem.incident_title}</h3>
+                  <h3 className="mt-0.5 text-sm font-semibold text-[#06264B]">{activeItem.incident_title}</h3>
                 </div>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${getSeverityStyle(
@@ -153,7 +153,7 @@ export function PriorityAnalysisPanel() {
                           {item.value.toFixed(1)} pts
                         </span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-900">
+                      <div className="h-2 overflow-hidden rounded-full bg-[#DCE7F4]">
                         <div
                           className="h-full rounded-full"
                           style={{ width: `${pct}%`, backgroundColor: item.color }}
@@ -172,7 +172,7 @@ export function PriorityAnalysisPanel() {
                 borderColor: "var(--border-strong)",
               }}
             >
-              <div className="mb-1 flex items-center gap-1.5 font-semibold text-sky-300">
+              <div className="mb-1 flex items-center gap-1.5 font-semibold text-[#1675D1]">
                 <Info className="h-3.5 w-3.5" />
                 <span>Why Prioritized #{activeItem.priority_rank}</span>
               </div>
@@ -187,7 +187,7 @@ export function PriorityAnalysisPanel() {
           style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
         >
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#06264B]">
               Prioritization Method Comparison
             </h3>
             <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
@@ -198,21 +198,22 @@ export function PriorityAnalysisPanel() {
           <div className="h-56 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200}>
               <BarChart data={comparisonChartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(56,189,248,0.12)" />
-                <XAxis dataKey="name" tick={{ fill: "#a8bddc", fontSize: 11 }} />
-                <YAxis tick={{ fill: "#a8bddc", fontSize: 11 }} domain={[0, 100]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#DCE7F4" />
+                <XAxis dataKey="name" tick={{ fill: "#627D98", fontSize: 11 }} />
+                <YAxis tick={{ fill: "#627D98", fontSize: 11 }} domain={[0, 100]} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0b1730",
-                    border: "1px solid rgba(56,189,248,0.3)",
+                    backgroundColor: "#FFFFFF",
+                    border: "1px solid #DCE7F4",
                     borderRadius: "0.5rem",
                     fontSize: "12px",
+                    color: "#06264B",
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Bar dataKey="Equity Model" fill="#00d4ff" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Volume Loss Only" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Severity Only" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Equity Model" fill="#1675D1" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Volume Loss Only" fill="#56B8F5" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Severity Only" fill="#F59E0B" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -227,7 +228,7 @@ export function PriorityAnalysisPanel() {
                     backgroundColor: "var(--bg-surface)",
                     borderColor:
                       method.method === "equity_weighted"
-                        ? "var(--accent-cyan)"
+                        ? "var(--accent-blue)"
                         : "var(--border-subtle)",
                   }}
                 >
@@ -235,8 +236,8 @@ export function PriorityAnalysisPanel() {
                     {method.label}
                   </span>
                   <div className="mt-1 flex items-baseline justify-between tabular-nums">
-                    <span className="font-bold text-slate-100">{method.score.toFixed(1)}</span>
-                    <span className="text-[11px] font-semibold text-sky-300">
+                    <span className="font-bold text-[#06264B]">{method.score.toFixed(1)}</span>
+                    <span className="text-[11px] font-semibold text-[#1675D1]">
                       Rank #{method.rank}
                     </span>
                   </div>

@@ -9,20 +9,20 @@ import type { RoleName } from "@/types/auth";
 
 function AuthSkeletonFallback() {
   return (
-    <div className="min-h-dvh bg-[#0B1220] text-white p-6 space-y-6">
-      <div className="h-16 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse" />
+    <div className="min-h-dvh bg-[#F4F7FA] text-[#06264B] p-6 space-y-6">
+      <div className="h-16 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />
       <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-3 h-80 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse" />
+        <div className="lg:col-span-3 h-80 rounded-2xl bg-[#06264B] animate-pulse" />
         <div className="lg:col-span-9 space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="h-28 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse"
+                className="h-28 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse"
               />
             ))}
           </div>
-          <div className="h-96 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse" />
+          <div className="h-96 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />
         </div>
       </div>
     </div>
@@ -57,33 +57,38 @@ function AuthGuardInner({
 
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
     return (
-      <div className="min-h-dvh bg-[#0B1220] text-white flex items-center justify-center px-6">
-        <div className="max-w-md w-full rounded-2xl bg-[#13213A] border border-[#FF5A5F]/45 p-8 text-center space-y-6 shadow-[0_20px_48px_rgba(2,6,23,0.72)]">
-          <div className="w-12 h-12 rounded-xl bg-[#0F1A2E] border border-[#FF5A5F]/45 flex items-center justify-center mx-auto">
-            <ShieldWarning className="w-6 h-6 text-[#FF5A5F]" weight="duotone" />
+      <div className="min-h-dvh bg-[#F4F7FA] text-[#06264B] flex items-center justify-center px-6">
+        <div className="max-w-md w-full rounded-2xl bg-white border border-[#DCE7F4] p-8 text-center space-y-6 shadow-[0_14px_36px_rgba(6,38,75,0.1)]">
+          <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center mx-auto">
+            <ShieldWarning className="w-6 h-6 text-red-600" weight="duotone" />
           </div>
           <div className="space-y-2">
-            <h1 className="heading-5 text-white">Access Restricted (403)</h1>
-            <p className="body-6 text-slate-300">
-              Your signed in role (
-              <span className="text-[#00D4FF] font-semibold">
+            <h1 className="font-serif-display text-2xl font-bold text-[#06264B]">
+              Access Restricted (403)
+            </h1>
+            <p className="text-sm text-[#334E68]">
+              Your signed-in role (
+              <span className="text-[#1675D1] font-semibold">
                 {user.role_label}
               </span>
               ) does not have permission to open{" "}
-              <code className="font-mono text-white">{pathname}</code>.
+              <code className="font-mono text-[#06264B] bg-[#EAF4FC] px-1.5 py-0.5 rounded">
+                {pathname}
+              </code>
+              .
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               href={user.default_route}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] px-4 py-2 button-sm text-white motion-aqua-hover"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#1675D1] hover:bg-[#1362B0] px-4 py-2.5 text-sm font-semibold text-white transition-colors"
             >
               <Lock className="w-4 h-4" />
               <span>Go to my workspace</span>
             </Link>
             <Link
               href="/"
-              className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/35 px-4 py-2 button-sm text-slate-200 hover:text-white"
+              className="rounded-lg bg-[#EAF4FC] border border-[#B8D4EE] px-4 py-2.5 text-sm font-medium text-[#06264B] hover:bg-[#DCEBFA] transition-colors"
             >
               Back home
             </Link>

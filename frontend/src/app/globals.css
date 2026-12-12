@@ -118,6 +118,10 @@
   color: transparent;
 }
 
+.font-serif-display {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+}
+
 /* B7 Weighted Deceleration Transitions */
 .motion-aqua {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -242,14 +246,14 @@
   }
 }
 
-/* Leaflet Dark Infrastructure Theme Overrides */
+/* Leaflet Infrastructure Theme Overrides */
 .leaflet-container {
-  background: var(--bg-inset) !important;
+  background: #eaf4fc !important;
   font-family: var(--font-sans), system-ui, sans-serif !important;
 }
 
 .aqua-leaflet-dark-tiles {
-  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%) saturate(85%);
+  filter: saturate(85%) contrast(98%) brightness(102%);
 }
 
 .leaflet-popup-content-wrapper,

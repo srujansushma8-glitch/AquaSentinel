@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
@@ -24,7 +24,10 @@ import { useAuth } from "@/lib/auth-context";
 import { AQUA_EASE } from "@/components/ui/AquaMotion";
 import type { DemoAccountInfo, RoleName } from "@/types/auth";
 
-const ROLE_ICON: Record<RoleName, React.ComponentType<{ className?: string; weight?: "regular" | "duotone" | "fill" | "bold" }>> = {
+const ROLE_ICON: Record<
+  RoleName,
+  React.ComponentType<{ className?: string; weight?: "regular" | "duotone" | "fill" | "bold" }>
+> = {
   system_admin: Shield,
   city_engineer: ShieldCheck,
   ward_engineer: HardHat,
@@ -54,6 +57,8 @@ function LoginContent() {
 
   const [demoAccounts, setDemoAccounts] = useState<DemoAccountInfo[]>([]);
   const [demoNotice, setDemoNotice] = useState<string>("");
+  const [demoAccountsLoading, setDemoAccountsLoading] = useState<boolean>(true);
+  const [demoAccountsError, setDemoAccountsError] = useState<string | null>(null);
 
   useEffect(() => {
     clearLogoutRedirect();
@@ -67,22 +72,32 @@ function LoginContent() {
     }
   }, [isAuthenticated, nextPath, router, user]);
 
-  useEffect(() => {
-    let active = true;
-    apiClient
-      .getDemoAccounts()
-      .then((res) => {
-        if (!active || !res.demo_enabled) return;
+  const loadDemoAccounts = useCallback(async () => {
+    setDemoAccountsLoading(true);
+    setDemoAccountsError(null);
+    try {
+      const res = await apiClient.getDemoAccounts();
+      if (!res.demo_enabled) {
+        setDemoAccounts([]);
+        setDemoNotice(res.notice);
+      } else {
         setDemoAccounts(res.accounts);
         setDemoNotice(res.notice);
-      })
-      .catch(() => {
-        // Backend offline or demo mode disabled
-      });
-    return () => {
-      active = false;
-    };
+      }
+    } catch (err) {
+      setDemoAccountsError(
+        err instanceof ApiClientError
+          ? err.message
+          : "Unable to reach the FastAPI authentication service."
+      );
+    } finally {
+      setDemoAccountsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadDemoAccounts();
+  }, [loadDemoAccounts]);
 
   const validateIdentifier = (val: string) => {
     const cleaned = val.trim();
@@ -207,165 +222,216 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#0B1220] text-white flex flex-col justify-between">
-      {/* Top Bar */}
-      <header className="max-w-[1200px] w-full mx-auto px-6 pt-6 flex items-center justify-between gap-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-xl px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
-        >
-          <span className="w-9 h-9 rounded-lg bg-[#13213A] border border-[#1E90FF]/40 flex items-center justify-center">
-            <Drop className="w-5 h-5 text-[#00D4FF]" weight="fill" />
-          </span>
-          <span className="heading-6">
-            <span className="text-white">Aqua</span>
-            <span className="text-[#1E90FF]">Sentinel</span>
-          </span>
-        </Link>
+    <div className="min-h-dvh bg-[#F4F7FA] text-[#06264B] flex flex-col justify-between">
+      {/* Top Bar matching Landing Page Header */}
+      <header className="sticky top-0 z-40 bg-[#031A35] text-white border-b border-white/10">
+        <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2.5 rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#56B8F5]"
+          >
+            <span className="w-8 h-8 rounded-lg bg-[#06264B] border border-[#56B8F5]/40 flex items-center justify-center">
+              <Drop className="w-5 h-5 text-[#56B8F5]" weight="fill" />
+            </span>
+            <span className="text-lg font-semibold tracking-tight text-white">
+              Aqua<span className="text-[#56B8F5]">Sentinel</span>
+            </span>
+          </Link>
 
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#13213A] hover:bg-[#172845] border border-[#1E90FF]/35 px-3 py-2 button-sm text-slate-200 hover:text-white motion-aqua-hover"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#00D4FF]" />
-          <span>Back to Landing Page</span>
-        </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#06264B] hover:bg-[#0B3363] border border-white/15 px-4 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#56B8F5]" />
+            <span>Back to Website</span>
+          </Link>
+        </div>
       </header>
 
-      {/* Main Split Workspace */}
+      {/* Main Split Portal */}
       <main
         id="main-content"
-        className="max-w-[1200px] w-full mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"
+        className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch"
       >
-        {/* Left: Portal Context + Simulated Hackathon Accounts */}
+        {/* Left: Deep Navy Pipeline Visual & Role Evaluation Cards */}
         <motion.section
-          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: AQUA_EASE }}
-          className="lg:col-span-6 space-y-6"
+          transition={{ duration: 0.5, ease: AQUA_EASE }}
+          className="lg:col-span-7 relative overflow-hidden rounded-2xl bg-[#06264B] text-white border border-[#0D396B] shadow-[0_18px_48px_rgba(3,26,53,0.2)] flex flex-col justify-between p-6 sm:p-8 lg:p-10"
         >
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#13213A] border border-[#1E90FF]/35 px-4 py-2 caption-3 font-mono text-[#00D4FF]">
-            <Lock className="w-4 h-4" />
-            <span>Role Scoped Operations Portal · No Public Registration</span>
+          {/* Subtle Underground Pipeline Background Image */}
+          <div className="absolute inset-0 z-0 pointer-events-none">
+            <img
+              src="/images/underground-pipeline-trench.jpg"
+              alt="Excavated municipal underground water distribution pipeline and valve"
+              className="w-full h-full object-cover opacity-25"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(160deg, rgba(3,26,53,0.96) 0%, rgba(6,38,75,0.92) 55%, rgba(6,38,75,0.84) 100%)",
+              }}
+            />
           </div>
 
-          <h1 className="heading-3 sm:heading-2 text-white max-w-[680px]">
-            Secure console access for municipal water infrastructure teams
-          </h1>
-
-          <p className="body-3 text-slate-300 max-w-[680px]">
-            Sign in with your municipal email address or employee ID. Every
-            dashboard module and FastAPI route enforces strict role and ward
-            permissions on the server.
-          </p>
-
-          {/* Simulated Accounts Panel — Zero Frontend Passwords */}
-          <div className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 title-4 text-white">
-                <UserCheck className="w-4 h-4 text-[#22C55E]" weight="duotone" />
-                <span>Simulated Demo Accounts (Hackathon Judging)</span>
-              </div>
-              <span className="caption-4 font-mono rounded-full bg-[#0F1A2E] border border-[#1E90FF]/35 px-3 py-1 text-[#00D4FF]">
-                Simulated Roles
-              </span>
+          <div className="relative z-10 space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#031A35] border border-[#56B8F5]/35 px-3.5 py-1.5 text-xs font-mono text-[#56B8F5]">
+              <Lock className="w-3.5 h-3.5" />
+              <span>Role-Scoped Operations Access · DEMO / SIMULATED</span>
             </div>
 
-            <p className="caption-2 text-slate-300">
-              {demoNotice ||
-                "Choose any simulated role below to inspect protected ward and repair routes directly without exposing production credentials."}
-            </p>
+            <div className="space-y-3 max-w-xl">
+              <h1 className="font-serif-display text-3xl sm:text-4xl font-bold leading-tight text-white">
+                Predict. Prioritize.{" "}
+                <span className="text-[#56B8F5]">Protect.</span>
+              </h1>
+              <p className="text-sm sm:text-base leading-relaxed text-slate-200">
+                Sign in to access AquaSentinel&apos;s simulated water network map,
+                residual leak diagnostics, equity-weighted repair priorities, and
+                offline-resilient field crew coordination.
+              </p>
+            </div>
 
-            {demoAccounts.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {demoAccounts.map((acc) => {
-                  const Icon = ROLE_ICON[acc.role] ?? Shield;
-                  const busy = demoLoadingRole === acc.role;
-                  return (
-                    <button
-                      key={acc.role}
-                      type="button"
-                      disabled={demoLoadingRole !== null || submitting}
-                      onClick={() => void handleDemoSignIn(acc.role)}
-                      className="text-left rounded-xl bg-[#0F1A2E] hover:bg-[#172845] active:scale-[0.98] border border-[#1E90FF]/25 hover:border-[#00D4FF] p-3 space-y-1 motion-aqua-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 title-5 text-white">
-                          <Icon className="w-4 h-4 text-[#00D4FF]" weight="duotone" />
-                          <span>{acc.role_label}</span>
-                        </span>
-                        <span className="caption-5 font-mono text-slate-400">
-                          {busy ? "Signing in" : acc.employee_id}
-                        </span>
-                      </div>
-                      <p className="caption-5 text-slate-400">{acc.scope_summary}</p>
-                      <p className="caption-5 font-mono text-[#00D4FF]">
-                        {acc.email} · {acc.default_route}
-                      </p>
-                    </button>
-                  );
-                })}
+            {/* Simulated Demo Evaluation Accounts */}
+            <div className="rounded-2xl bg-[#031A35]/88 backdrop-blur-md border border-white/15 p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <UserCheck className="w-4 h-4 text-[#56B8F5]" weight="duotone" />
+                  <span>Simulated Demo Accounts (Quick Sign-In)</span>
+                </div>
+                <span className="text-[11px] font-mono rounded-full bg-[#06264B] border border-[#56B8F5]/35 px-2.5 py-0.5 text-[#56B8F5]">
+                  4 RBAC Roles
+                </span>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {Array.from({ length: 4 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="h-20 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 animate-pulse p-3"
-                  />
-                ))}
-              </div>
-            )}
+
+              <p className="text-xs text-slate-300">
+                {demoNotice ||
+                  "Select any simulated role below to test FastAPI-enforced permissions and ward boundaries."}
+              </p>
+
+              {demoAccountsLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {Array.from({ length: 4 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-20 rounded-xl bg-[#06264B]/80 border border-white/10 animate-pulse p-3"
+                    />
+                  ))}
+                </div>
+              ) : demoAccountsError ? (
+                <div className="rounded-xl bg-red-950/70 border border-red-400/50 p-4 space-y-2">
+                  <p className="text-xs text-red-100">
+                    {demoAccountsError} Ensure FastAPI is running on port 8000.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void loadDemoAccounts()}
+                    className="rounded-lg bg-[#1675D1] hover:bg-[#1362B0] px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    Retry Connection
+                  </button>
+                </div>
+              ) : demoAccounts.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {demoAccounts.map((acc) => {
+                    const Icon = ROLE_ICON[acc.role] ?? Shield;
+                    const busy = demoLoadingRole === acc.role;
+                    return (
+                      <button
+                        key={acc.role}
+                        type="button"
+                        disabled={demoLoadingRole !== null || submitting}
+                        onClick={() => void handleDemoSignIn(acc.role)}
+                        className="text-left rounded-xl bg-[#06264B]/90 hover:bg-[#0D396B] active:scale-[0.98] border border-white/15 hover:border-[#56B8F5] p-3.5 space-y-1 transition-all disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#56B8F5]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                            <Icon className="w-4 h-4 text-[#56B8F5]" weight="duotone" />
+                            <span>{acc.role_label}</span>
+                          </span>
+                          <span className="text-[11px] font-mono text-slate-300">
+                            {busy ? "Signing in..." : acc.employee_id}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-300 line-clamp-2">
+                          {acc.scope_summary}
+                        </p>
+                        <p className="text-[11px] font-mono text-[#56B8F5]">
+                          {acc.email} · {acc.default_route}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-xl bg-[#06264B] border border-white/10 p-4 text-xs text-slate-300">
+                  Simulated demo accounts are disabled. Use your provisioned credentials.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="relative z-10 mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+            <span>PBKDF2-HMAC-SHA256 Password Hashing</span>
+            <span>SQLite WAL Session Ledger</span>
           </div>
         </motion.section>
 
-        {/* Right: Sign In / Recovery Card */}
+        {/* Right: Clean White Sign-In Card */}
         <motion.section
-          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.08, ease: AQUA_EASE }}
-          className="lg:col-span-6 flex lg:justify-end"
+          transition={{ duration: 0.5, delay: 0.06, ease: AQUA_EASE }}
+          className="lg:col-span-5 flex items-center"
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#13213A] border border-[#1E90FF]/40 p-6 sm:p-8 shadow-[0_20px_48px_rgba(2,6,23,0.72)] space-y-6">
-            <div>
-              <h2 className="heading-5 text-white">
+          <div className="w-full rounded-2xl bg-white border border-[#DCE7F4] p-6 sm:p-8 shadow-[0_14px_36px_rgba(6,38,75,0.08)] space-y-6">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1675D1]">
+                  Operations Portal
+                </span>
+                <span className="h-[1px] w-10 bg-[#B8D4EE]" aria-hidden="true" />
+              </div>
+              <h2 className="font-serif-display text-2xl sm:text-3xl font-bold text-[#06264B]">
                 {mode === "login"
-                  ? "Operator sign in"
+                  ? "Operator Sign In"
                   : mode === "forgot"
-                    ? "Request password reset"
-                    : "Choose a new password"}
+                    ? "Reset Password"
+                    : "Set New Password"}
               </h2>
-              <p className="caption-2 text-slate-400 mt-1">
+              <p className="text-xs sm:text-sm text-[#627D98]">
                 {mode === "login"
-                  ? "Enter your assigned Email or Employee ID and password."
+                  ? "Enter your municipal Email or Employee ID and password."
                   : mode === "forgot"
-                    ? "Submit your account email or employee ID to issue a simulated token."
-                    : "Enter the single use token and a password of at least eight characters."}
+                    ? "Submit your Email or Employee ID to generate a single-use reset token."
+                    : "Enter the single-use token and choose a new password (min 8 chars)."}
               </p>
             </div>
 
             {error && (
               <div
                 role="alert"
-                className="rounded-xl bg-[#2B1622] border border-[#FF5A5F] px-4 py-3 caption-2 text-rose-200"
+                className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700"
               >
                 {error}
               </div>
             )}
 
             {notice && (
-              <div className="rounded-xl bg-[#112A27] border border-[#22C55E] px-4 py-3 caption-2 text-emerald-200 flex items-start gap-2">
-                <CheckCircle className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" weight="fill" />
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-800 flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" weight="fill" />
                 <span>{notice}</span>
               </div>
             )}
 
             {mode === "login" && (
               <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <label
                     htmlFor="login-identifier"
-                    className="block title-5 text-slate-200"
+                    className="block text-xs font-semibold text-[#06264B]"
                   >
                     Email or Employee ID
                   </label>
@@ -377,15 +443,15 @@ function LoginContent() {
                     autoComplete="username"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="ward.eng@aquasentinel.demo or AS-WRD-002"
-                    className="w-full rounded-xl bg-[#09101D] border border-[#1E90FF]/30 focus:border-[#00D4FF] focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/40 px-4 py-3 body-6 text-white placeholder:text-slate-500"
+                    placeholder="admin@aquasentinel.demo or AS-ADM-001"
+                    className="w-full rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] focus:border-[#1675D1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1675D1]/20 px-4 py-3 text-sm text-[#06264B] placeholder:text-[#627D98]"
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <label
                     htmlFor="login-password"
-                    className="block title-5 text-slate-200"
+                    className="block text-xs font-semibold text-[#06264B]"
                   >
                     Password
                   </label>
@@ -399,12 +465,12 @@ function LoginContent() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full rounded-xl bg-[#09101D] border border-[#1E90FF]/30 focus:border-[#00D4FF] focus:outline-none focus:ring-2 focus:ring-[#00D4FF]/40 px-4 py-3 pr-11 body-6 text-white placeholder:text-slate-500"
+                      className="w-full rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] focus:border-[#1675D1] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1675D1]/20 px-4 py-3 pr-11 text-sm text-[#06264B] placeholder:text-[#627D98]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#00D4FF] rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#627D98] hover:text-[#1675D1] rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1675D1]"
                       aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? (
@@ -416,13 +482,13 @@ function LoginContent() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between caption-4 pt-1">
-                  <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <label className="inline-flex items-center gap-2 text-[#334E68] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="rounded border-[#1E90FF]/40 bg-[#09101D] text-[#1E90FF]"
+                      className="rounded border-[#B8D4EE] text-[#1675D1] focus:ring-[#1675D1]"
                     />
                     <span>Remember me (14 days)</span>
                   </label>
@@ -434,7 +500,7 @@ function LoginContent() {
                       setNotice(null);
                       setMode("forgot");
                     }}
-                    className="text-[#00D4FF] hover:text-white motion-aqua-hover"
+                    className="font-medium text-[#1675D1] hover:text-[#06264B] transition-colors"
                   >
                     Forgot password?
                   </button>
@@ -443,7 +509,7 @@ function LoginContent() {
                 <button
                   type="submit"
                   disabled={submitting || demoLoadingRole !== null}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] active:scale-[0.98] px-4 py-3 button-md text-white motion-aqua-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1675D1] hover:bg-[#1362B0] active:scale-[0.98] px-5 py-3 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(22,117,209,0.28)] transition-all disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1675D1]"
                 >
                   <span>{submitting ? "Verifying session..." : "Sign in to AquaSentinel"}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -453,10 +519,10 @@ function LoginContent() {
 
             {mode === "forgot" && (
               <form onSubmit={handleForgotSubmit} noValidate className="space-y-4">
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <label
                     htmlFor="forgot-identifier"
-                    className="block title-5 text-slate-200"
+                    className="block text-xs font-semibold text-[#06264B]"
                   >
                     Registered Email or Employee ID
                   </label>
@@ -469,14 +535,14 @@ function LoginContent() {
                     value={forgotIdentifier}
                     onChange={(e) => setForgotIdentifier(e.target.value)}
                     placeholder="e.g. AS-WRD-002"
-                    className="w-full rounded-xl bg-[#09101D] border border-[#1E90FF]/30 focus:border-[#00D4FF] focus:outline-none px-4 py-3 body-6 text-white"
+                    className="w-full rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] focus:border-[#1675D1] focus:bg-white focus:outline-none px-4 py-3 text-sm text-[#06264B]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] active:scale-[0.98] px-4 py-3 button-md text-white disabled:opacity-60"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1675D1] hover:bg-[#1362B0] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60"
                 >
                   <Key className="w-4 h-4" />
                   <span>{submitting ? "Requesting..." : "Request password reset"}</span>
@@ -489,7 +555,7 @@ function LoginContent() {
                     setNotice(null);
                     setMode("login");
                   }}
-                  className="w-full caption-2 text-slate-300 hover:text-white pt-1"
+                  className="w-full text-xs font-medium text-[#627D98] hover:text-[#06264B] pt-1"
                 >
                   Back to sign in
                 </button>
@@ -498,8 +564,8 @@ function LoginContent() {
 
             {mode === "reset" && (
               <form onSubmit={handleResetSubmit} noValidate className="space-y-4">
-                <div className="space-y-2">
-                  <label htmlFor="reset-token" className="block title-5 text-slate-200">
+                <div className="space-y-1.5">
+                  <label htmlFor="reset-token" className="block text-xs font-semibold text-[#06264B]">
                     Reset Token (Simulated Demo Token)
                   </label>
                   <input
@@ -510,12 +576,12 @@ function LoginContent() {
                     autoComplete="one-time-code"
                     value={resetToken}
                     onChange={(e) => setResetToken(e.target.value)}
-                    className="w-full rounded-xl bg-[#09101D] border border-[#1E90FF]/30 px-4 py-3 caption-4 font-mono text-[#00D4FF]"
+                    className="w-full rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] px-4 py-3 text-xs font-mono text-[#1675D1]"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <label htmlFor="reset-new-password" className="block title-5 text-slate-200">
+                <div className="space-y-1.5">
+                  <label htmlFor="reset-new-password" className="block text-xs font-semibold text-[#06264B]">
                     New Password (minimum 8 characters)
                   </label>
                   <input
@@ -528,14 +594,14 @@ function LoginContent() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter strong new password"
-                    className="w-full rounded-xl bg-[#09101D] border border-[#1E90FF]/30 px-4 py-3 body-6 text-white"
+                    className="w-full rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] px-4 py-3 text-sm text-[#06264B]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] px-4 py-3 button-md text-white disabled:opacity-60"
+                  className="w-full rounded-xl bg-[#1675D1] hover:bg-[#1362B0] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60"
                 >
                   {submitting ? "Updating..." : "Update password"}
                 </button>
@@ -547,24 +613,26 @@ function LoginContent() {
                     setNotice(null);
                     setMode("login");
                   }}
-                  className="w-full caption-2 text-slate-300 hover:text-white pt-1"
+                  className="w-full text-xs font-medium text-[#627D98] hover:text-[#06264B] pt-1"
                 >
                   Back to sign in
                 </button>
               </form>
             )}
 
-            <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 px-4 py-3 caption-5 text-slate-400 text-center">
-              Public self registration is disabled. Contact a System Administrator
+            <div className="rounded-xl bg-[#EAF4FC] border border-[#C9DDF3] px-4 py-3 text-[11px] text-[#334E68] text-center">
+              Public self-registration is disabled. Contact a System Administrator
               to provision municipal staff accounts.
             </div>
           </div>
         </motion.section>
       </main>
 
-      <footer className="max-w-[1200px] w-full mx-auto px-6 pb-6 caption-5 text-slate-500 flex flex-wrap justify-between gap-2">
-        <span>AquaSentinel · Role Scoped Operations Access</span>
-        <span>PBKDF2 HMAC SHA 256 + SQLite Session Ledger</span>
+      <footer className="bg-[#031A35] text-slate-300 border-t border-white/10">
+        <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-4 text-xs flex flex-wrap justify-between gap-2">
+          <span>AquaSentinel · Role-Scoped Operations Access</span>
+          <span>PBKDF2-HMAC-SHA256 + SQLite Session Ledger</span>
+        </div>
       </footer>
     </div>
   );
@@ -574,10 +642,10 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh bg-[#0B1220] text-white p-8 flex items-center justify-center">
-          <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="h-80 rounded-2xl bg-[#13213A] border border-[#1E90FF]/25 animate-pulse" />
-            <div className="h-96 rounded-2xl bg-[#13213A] border border-[#1E90FF]/25 animate-pulse" />
+        <div className="min-h-dvh bg-[#F4F7FA] p-8 flex items-center justify-center">
+          <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="h-96 rounded-2xl bg-[#06264B] animate-pulse" />
+            <div className="h-96 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />
           </div>
         </div>
       }

@@ -33,8 +33,8 @@ export function SystemStatusPanel() {
     <section aria-labelledby="system-heading" className="aqua-card aqua-section-isolated p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="system-heading" className="text-base font-semibold tracking-tight">
-            8 · System Status &amp; Offline-First Synchronization
+          <h2 id="system-heading" className="text-base font-semibold tracking-tight text-[#06264B]">
+            System Status &amp; Offline-First Synchronization
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
             API health, SQLite WAL persistence, IndexedDB client buffer, and idempotent sync audit
@@ -103,10 +103,10 @@ export function SystemStatusPanel() {
           style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
         >
           <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
-            <Server className="h-3.5 w-3.5 text-cyan-400" />
+            <Server className="h-3.5 w-3.5 text-[#1675D1]" />
             API Health
           </span>
-          <p className="mt-1.5 text-lg font-semibold uppercase">
+          <p className="mt-1.5 text-lg font-semibold uppercase text-[#06264B]">
             {health?.status ?? "Offline"}
           </p>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
@@ -119,10 +119,10 @@ export function SystemStatusPanel() {
           style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
         >
           <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
-            <Database className="h-3.5 w-3.5 text-sky-400" />
+            <Database className="h-3.5 w-3.5 text-[#1675D1]" />
             SQLite Persistence
           </span>
-          <p className="mt-1.5 text-lg font-semibold uppercase">
+          <p className="mt-1.5 text-lg font-semibold uppercase text-[#06264B]">
             {health?.database.status ?? "Cached"} ({health?.database.journal_mode ?? "wal"})
           </p>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
@@ -135,10 +135,10 @@ export function SystemStatusPanel() {
           style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
         >
           <span className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
             Last Synchronization
           </span>
-          <p className="mt-1.5 text-lg font-semibold tabular-nums">
+          <p className="mt-1.5 text-lg font-semibold tabular-nums text-[#06264B]">
             {formatShortTime(lastSyncAt ?? health?.last_sync_at)}
           </p>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
@@ -171,7 +171,7 @@ export function SystemStatusPanel() {
           className="rounded-xl border p-4"
           style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
         >
-          <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-sky-300">
+          <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#06264B]">
             Pending Offline Queue (IndexedDB &amp; Outbox)
           </h3>
           {browserQueue.length === 0 && (diag?.pending_outbox.length ?? 0) === 0 ? (
@@ -195,7 +195,7 @@ export function SystemStatusPanel() {
                       Client queue · {formatShortTime(item.observed_at)}
                     </p>
                   </div>
-                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-300">
+                  <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-800">
                     Pending Client
                   </span>
                 </li>
@@ -210,14 +210,14 @@ export function SystemStatusPanel() {
                   }}
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium">
+                    <p className="truncate font-medium text-[#06264B]">
                       {item.event_type} ({item.event_id})
                     </p>
                     <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
                       SQLite outbox · {formatShortTime(item.created_at)}
                     </p>
                   </div>
-                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-300">
+                  <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-800">
                     {item.status}
                   </span>
                 </li>
@@ -230,7 +230,7 @@ export function SystemStatusPanel() {
           className="rounded-xl border p-4"
           style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
         >
-          <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-sky-300">
+          <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#06264B]">
             Recent Sync Reconciliation Batches
           </h3>
           {diag && diag.recent_batches.length > 0 ? (

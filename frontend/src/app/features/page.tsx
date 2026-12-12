@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ChartLineUp,
   CloudArrowUp,
   Pulse,
   Scales,
@@ -16,10 +17,10 @@ import { FinalCtaSection } from "@/components/FinalCtaSection";
 const MODULES = [
   {
     id: "detection",
-    name: "Residual Leak Engine",
+    name: "Intelligent Leak Detection",
     badge: "Observed vs Expected",
     icon: Pulse,
-    color: "#1E90FF",
+    color: "#1675D1",
     summary:
       "Continuously evaluates nodal pressure and inflow residuals across rolling persistence windows so transient valve throttling or demand peaks never masquerade as burst mains.",
     specs: [
@@ -29,45 +30,59 @@ const MODULES = [
     ],
   },
   {
+    id: "risk",
+    name: "Predictive Risk Analysis",
+    badge: "Corridor Risk Scoring",
+    icon: ChartLineUp,
+    color: "#B45309",
+    summary:
+      "Evaluates pipe age, material vulnerability (Cast Iron, Ductile Iron, HDPE, PVC), pressure variance, and recurring anomaly streaks to highlight fragile network corridors early.",
+    specs: [
+      "Classifies pipeline corridors across Normal, Watch, and Critical tiers",
+      "Surfaces high-risk aging mains before minor seepage escalates",
+      "Feeds corridor vulnerability context into inspection planning",
+    ],
+  },
+  {
     id: "equity",
-    name: "Equity Impact Scorer",
+    name: "Equity-Based Repair Prioritization",
     badge: "0.35R + 0.35I + 0.20W + 0.10D",
     icon: Scales,
-    color: "#00D4FF",
+    color: "#1675D1",
     summary:
       "Scores every suspected break between 0 and 100 using normalized weights across leak reliability, human impact, lost water volume, and duration, with full rationale breakdown.",
     specs: [
       "Counts nearby hospitals, primary schools, and affected resident households",
       "Benchmarks every queue live against FIFO and Largest Leak First",
-      "Allows chief engineers to audit exact sub factor contributions",
-    ],
-  },
-  {
-    id: "offline",
-    name: "Offline Sync Buffer",
-    badge: "SQLite WAL + IndexedDB",
-    icon: CloudArrowUp,
-    color: "#22C55E",
-    summary:
-      "Keeps operations running seamlessly in low signal basements or field zones by storing browser mutations in IndexedDB and flushing idempotent sync packets to SQLite WAL.",
-    specs: [
-      "Simulates network dropout and automatic queue replay in one toggle",
-      "Preserves chronological ordering using strict UTC timestamps",
-      "Stores cached snapshots per authenticated user scope",
+      "Allows chief engineers to audit exact sub-factor contributions",
     ],
   },
   {
     id: "repairs",
-    name: "Smart Crew Advisories",
+    name: "Smart Repair Recommendations",
     badge: "Skill & Valve Match",
     icon: Wrench,
-    color: "#F5A524",
+    color: "#B45309",
     summary:
-      "Generates non autonomous decision support advisories matching incident pipe material, distance, specialty crew availability, and valve isolation sequence.",
+      "Generates non-autonomous decision support advisories matching incident pipe material, distance, specialty crew availability, and valve isolation sequence.",
     specs: [
       "Computes crew skill match scores and travel ETA per ward corridor",
-      "Enforces human engineer sign off before repair status dispatch",
+      "Enforces human engineer sign-off before repair status dispatch",
       "Streams status updates directly from field crew mobile console",
+    ],
+  },
+  {
+    id: "offline",
+    name: "Offline-First Monitoring",
+    badge: "SQLite WAL + IndexedDB",
+    icon: CloudArrowUp,
+    color: "#15803D",
+    summary:
+      "Keeps operations running seamlessly in low-signal basements or field zones by storing browser mutations in IndexedDB and flushing idempotent sync packets to SQLite WAL.",
+    specs: [
+      "Simulates network dropout and automatic queue replay in one toggle",
+      "Preserves chronological ordering using strict UTC timestamps",
+      "Stores cached snapshots per authenticated user scope",
     ],
   },
 ];
@@ -79,39 +94,41 @@ export default function FeaturesPage() {
   const [lossW, setLossW] = useState(20);
   const [durationW, setDurationW] = useState(10);
 
-  const selected = MODULES.find((m) => m.id === selectedId) ?? MODULES[1];
+  const selected = MODULES.find((m) => m.id === selectedId) ?? MODULES[2];
   const Icon = selected.icon;
 
-  // Interactive simulated priority demo calculation (Incident B hospital feeder vs Incident A trunk)
   const totalW = Math.max(reliabilityW + impactW + lossW + durationW, 1);
   const hospitalScore =
-    (100 *
-      ((reliabilityW / totalW) * 0.85 +
-        (impactW / totalW) * 0.91 +
-        (lossW / totalW) * 0.72 +
-        (durationW / totalW) * 0.95));
+    100 *
+    ((reliabilityW / totalW) * 0.85 +
+      (impactW / totalW) * 0.91 +
+      (lossW / totalW) * 0.72 +
+      (durationW / totalW) * 0.95);
   const industrialScore =
-    (100 *
-      ((reliabilityW / totalW) * 0.91 +
-        (impactW / totalW) * 0.15 +
-        (lossW / totalW) * 1.0 +
-        (durationW / totalW) * 0.95));
+    100 *
+    ((reliabilityW / totalW) * 0.91 +
+      (impactW / totalW) * 0.15 +
+      (lossW / totalW) * 1.0 +
+      (durationW / totalW) * 0.95);
 
   return (
-    <div className="min-h-dvh bg-[#0B1220] text-white">
+    <div className="min-h-dvh bg-[#F4F7FA] text-[#06264B]">
       <Navbar />
 
-      <main id="main-content" className="pt-28 pb-16">
-        <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12 space-y-14">
+      <main id="main-content" className="pt-12 pb-16">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
           {/* Header */}
-          <section className="max-w-[680px] space-y-4">
-            <p className="caption-3 font-mono uppercase tracking-widest text-[#00D4FF]">
-              Capability Deep Dive
-            </p>
-            <h1 className="heading-2 text-white">
+          <section className="max-w-[680px] space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1675D1]">
+                Capability Deep Dive
+              </span>
+              <span className="h-[1px] w-14 bg-[#B8D4EE]" aria-hidden="true" />
+            </div>
+            <h1 className="font-serif-display text-3xl sm:text-5xl font-bold leading-tight text-[#06264B]">
               Modular engines built for explainable water triage
             </h1>
-            <p className="body-3 text-slate-300">
+            <p className="text-sm sm:text-base text-[#334E68]">
               Inspect every core AquaSentinel module below or adjust the priority
               weights in the live sandbox to see how human impact reshapes crew order.
             </p>
@@ -128,49 +145,57 @@ export default function FeaturesPage() {
                     key={mod.id}
                     type="button"
                     onClick={() => setSelectedId(mod.id)}
-                    className={`w-full rounded-2xl p-4 border text-left flex items-center gap-4 motion-aqua-hover ${
+                    className={`w-full rounded-2xl p-4 border text-left flex items-center gap-4 transition-colors ${
                       active
-                        ? "bg-[#172845] border-[#00D4FF]"
-                        : "bg-[#13213A] border-[#1E90FF]/25 hover:border-[#1E90FF]/55"
+                        ? "bg-[#06264B] border-[#06264B] text-white shadow-[0_12px_28px_rgba(6,38,75,0.16)]"
+                        : "bg-white border-[#DCE7F4] hover:border-[#1675D1] text-[#06264B]"
                     }`}
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/30 flex items-center justify-center shrink-0">
-                      <MIcon className="w-5 h-5" style={{ color: mod.color }} weight="duotone" />
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        active ? "bg-[#031A35]" : "bg-[#EAF4FC]"
+                      }`}
+                    >
+                      <MIcon
+                        className="w-5 h-5"
+                        style={{ color: active ? "#56B8F5" : mod.color }}
+                        weight="duotone"
+                      />
                     </div>
                     <div>
-                      <p className="title-3 text-white">{mod.name}</p>
-                      <p className="caption-5 font-mono text-[#00D4FF]">{mod.badge}</p>
+                      <p className="text-sm font-semibold">{mod.name}</p>
+                      <p className={`text-[11px] font-mono ${active ? "text-[#56B8F5]" : "text-[#1675D1]"}`}>
+                        {mod.badge}
+                      </p>
                     </div>
                   </button>
                 );
               })}
             </div>
 
-            <div className="lg:col-span-8 rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div className="lg:col-span-8 rounded-2xl bg-white border border-[#DCE7F4] p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/35 flex items-center justify-center">
-                      <Icon className="w-6 h-6" style={{ color: selected.color }} weight="duotone" />
-                    </div>
-                    <div>
-                      <span className="caption-4 font-mono text-[#00D4FF] block">
-                        {selected.badge}
-                      </span>
-                      <h2 className="heading-5 text-white">{selected.name}</h2>
-                    </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-[#EAF4FC] border border-[#B8D4EE] flex items-center justify-center">
+                    <Icon className="w-6 h-6" style={{ color: selected.color }} weight="duotone" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-mono font-semibold text-[#1675D1] block">
+                      {selected.badge}
+                    </span>
+                    <h2 className="text-xl font-bold text-[#06264B]">{selected.name}</h2>
                   </div>
                 </div>
 
-                <p className="body-3 text-slate-300">{selected.summary}</p>
+                <p className="text-sm leading-relaxed text-[#334E68]">{selected.summary}</p>
 
                 <div className="grid grid-cols-1 gap-3 pt-2">
                   {selected.specs.map((spec) => (
                     <div
                       key={spec}
-                      className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 px-4 py-3 body-6 text-slate-200 flex items-center gap-3"
+                      className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] px-4 py-3 text-sm text-[#06264B] flex items-center gap-3"
                     >
-                      <span className="w-2 h-2 rounded-full bg-[#00D4FF] shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-[#1675D1] shrink-0" />
                       <span>{spec}</span>
                     </div>
                   ))}
@@ -179,15 +204,15 @@ export default function FeaturesPage() {
 
               <div className="flex flex-wrap gap-3 pt-2">
                 <Link
-                  href="/dashboard"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] px-4 py-2 button-sm text-white motion-aqua-hover"
+                  href="/login?next=%2Fdashboard"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1675D1] hover:bg-[#1362B0] px-4 py-2.5 text-sm font-semibold text-white transition-colors"
                 >
                   <span>Open in Console</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
-                  href="/repairs"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/35 px-4 py-2 button-sm text-slate-200 hover:text-white"
+                  href="/login?next=%2Frepairs"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#EAF4FC] border border-[#B8D4EE] px-4 py-2.5 text-sm font-medium text-[#06264B] hover:bg-[#DCEBFA]"
                 >
                   <span>View Priority Queue</span>
                 </Link>
@@ -196,15 +221,15 @@ export default function FeaturesPage() {
           </section>
 
           {/* Interactive Equity Weight Sandbox */}
-          <section className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/30 p-6 sm:p-8 space-y-6">
+          <section className="rounded-2xl bg-white border border-[#DCE7F4] p-6 sm:p-8 space-y-6 shadow-[0_8px_24px_rgba(6,38,75,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-2 caption-3 font-mono text-[#00D4FF]">
+                <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-[#1675D1]">
                   <SlidersHorizontal className="w-4 h-4" />
-                  <span>Configurable Weight Sandbox · Simulated Ward Data</span>
+                  <span>DEMO / SIMULATED · Configurable Weight Sandbox</span>
                 </div>
-                <h2 className="heading-5 text-white">
-                  Test how policy weights reorder Hospital vs Industrial leaks
+                <h2 className="text-xl font-bold text-[#06264B]">
+                  Test how policy weights reorder Hospital vs. Industrial leaks
                 </h2>
               </div>
               <button
@@ -215,7 +240,7 @@ export default function FeaturesPage() {
                   setLossW(20);
                   setDurationW(10);
                 }}
-                className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/35 px-3 py-2 caption-3 text-[#00D4FF] hover:text-white"
+                className="rounded-lg bg-[#EAF4FC] border border-[#B8D4EE] px-3 py-2 text-xs font-semibold text-[#1675D1] hover:bg-[#DCEBFA]"
               >
                 Reset default 35 / 35 / 20 / 10
               </button>
@@ -231,11 +256,11 @@ export default function FeaturesPage() {
                 ].map((ctrl) => (
                   <label
                     key={ctrl.label}
-                    className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-4 space-y-2 block"
+                    className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-4 space-y-2 block"
                   >
-                    <div className="flex justify-between caption-4 font-mono">
-                      <span className="text-slate-300">{ctrl.label}</span>
-                      <span className="text-[#00D4FF]">{ctrl.val}%</span>
+                    <div className="flex justify-between text-xs font-mono">
+                      <span className="text-[#334E68] font-medium">{ctrl.label}</span>
+                      <span className="text-[#1675D1] font-semibold">{ctrl.val}%</span>
                     </div>
                     <input
                       type="range"
@@ -243,33 +268,33 @@ export default function FeaturesPage() {
                       max={60}
                       value={ctrl.val}
                       onChange={(e) => ctrl.set(Number(e.target.value))}
-                      className="w-full accent-[#1E90FF]"
+                      className="w-full accent-[#1675D1]"
                     />
                   </label>
                 ))}
               </div>
 
               <div className="lg:col-span-5 space-y-3">
-                <div className="rounded-xl bg-[#172845] border border-[#00D4FF] p-4 flex items-center justify-between gap-4">
+                <div className="rounded-xl bg-[#06264B] text-white p-4 flex items-center justify-between gap-4 shadow-md">
                   <div>
-                    <span className="caption-5 font-mono text-[#00D4FF] block">
+                    <span className="text-[11px] font-mono text-[#56B8F5] block">
                       Ward 2 Hospital Feeder (27.9 L/s)
                     </span>
-                    <span className="title-3 text-white">1 Hospital · 2 Schools</span>
+                    <span className="text-sm font-semibold">1 Hospital · 2 Schools</span>
                   </div>
-                  <span className="heading-4 font-mono text-white tabular-nums">
+                  <span className="text-2xl font-bold font-mono tabular-nums">
                     {hospitalScore.toFixed(1)}
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/25 p-4 flex items-center justify-between gap-4">
+                <div className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-4 flex items-center justify-between gap-4">
                   <div>
-                    <span className="caption-5 font-mono text-slate-400 block">
+                    <span className="text-[11px] font-mono text-[#627D98] block">
                       Ward 3 Industrial Trunk (41.1 L/s)
                     </span>
-                    <span className="title-3 text-white">0 Hospitals · 0 Schools</span>
+                    <span className="text-sm font-semibold text-[#06264B]">0 Hospitals · 0 Schools</span>
                   </div>
-                  <span className="heading-4 font-mono text-slate-300 tabular-nums">
+                  <span className="text-2xl font-bold font-mono text-[#334E68] tabular-nums">
                     {industrialScore.toFixed(1)}
                   </span>
                 </div>

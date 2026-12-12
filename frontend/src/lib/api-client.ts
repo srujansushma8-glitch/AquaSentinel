@@ -23,8 +23,17 @@ import type {
   UsersListResponse,
 } from "@/types/auth";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+const EXPLICIT_API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "";
+
+function resolveEndpointUrl(path: string): string {
+  if (EXPLICIT_API_BASE) {
+    return `${EXPLICIT_API_BASE}${path}`;
+  }
+  if (typeof window !== "undefined") {
+    return path.startsWith("/api") ? `/backend-api${path.slice(4)}` : `/backend-api${path}`;
+  }
+  return `http://127.0.0.1:8000${path}`;
+}
 
 export class ApiClientError extends Error {
   readonly status: number;
@@ -56,7 +65,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getStoredToken();
 
   try {
-    const response = await fetch(`${API_BASE}${path}`, {
+    const response = await fetch(resolveEndpointUrl(path), {
       ...init,
       credentials: "include",
       headers: {
@@ -106,7 +115,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const apiClient = {
-  baseUrl: API_BASE,
+  baseUrl: EXPLICIT_API_BASE || "/backend-api",
 
   // Auth & RBAC endpoints
   login: (body: { identifier: string; password: string; remember_me: boolean }) =>

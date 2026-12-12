@@ -2,110 +2,122 @@
 
 import React from "react";
 import {
-  Broadcast,
+  ClockCountdown,
   Drop,
   Pulse,
-  ShieldWarning,
   WarningOctagon,
 } from "@phosphor-icons/react";
 import { useSync } from "@/lib/sync-manager";
 
 export function OverviewCards() {
-  const { bundle, connectivityState, totalPendingEvents } = useSync();
+  const { bundle } = useSync();
 
   const summary = bundle?.sensors.summary;
   const incidents = bundle?.incidents;
   const waterLoss = bundle?.analytics.water_loss_metrics;
-  const isOnline = connectivityState === "online";
+  const recs = bundle?.recommendations.recommendations ?? [];
+
   const openIncidentsCount = incidents
     ? incidents.incidents.filter((inc) => inc.status !== "resolved").length
     : 0;
 
+  const avgEtaMinutes =
+    recs.length > 0
+      ? Math.round(
+          recs.reduce((acc, item) => acc + item.estimated_eta_min, 0) / recs.length
+        )
+      : null;
+
+  const sensorHealthPct =
+    summary && summary.total_nodes > 0
+      ? Math.round((summary.online_nodes / summary.total_nodes) * 1000) / 10
+      : null;
+
   const cards = [
-    {
-      label: "Monitored Nodes",
-      value: summary ? String(summary.total_nodes) : "—",
-      sub: summary
-        ? `${summary.online_nodes} online · ${summary.degraded_nodes} degraded · ${summary.offline_nodes} offline`
-        : "Loading telemetry...",
-      icon: Broadcast,
-      accent: "var(--accent-cyan)",
-      softBg: "var(--accent-cyan-soft)",
-    },
-    {
-      label: "Active Suspected Leaks",
-      value: incidents ? String(openIncidentsCount) : "—",
-      sub: summary
-        ? `${summary.suspected_leak_nodes} sensor(s) reporting anomaly`
-        : "Evaluating network...",
-      icon: Drop,
-      accent: "var(--status-warning)",
-      softBg: "var(--status-warning-soft)",
-    },
-    {
-      label: "Critical Incidents",
-      value: incidents ? String(incidents.critical_count) : "—",
-      sub: "Ranked by Srujan equity-impact model",
-      icon: WarningOctagon,
-      accent: "var(--status-critical)",
-      softBg: "var(--status-critical-soft)",
-    },
     {
       label: "Estimated Water Loss",
       value: waterLoss
         ? `${waterLoss.total_estimated_loss_lph.toLocaleString()} L/hr`
         : "—",
       sub: waterLoss
-        ? `${waterLoss.projected_daily_loss_liters.toLocaleString()} L/day · Top: ${waterLoss.top_loss_ward}`
+        ? `${waterLoss.projected_daily_loss_liters.toLocaleString()} L/day · Top: ${waterLoss.top_loss_ward} (DEMO)`
         : "Calculating volume loss...",
-      icon: ShieldWarning,
-      accent: "var(--accent-sky)",
-      softBg: "var(--accent-blue-soft)",
+      icon: Drop,
+      accent: "#1675D1",
+      softBg: "#EAF4FC",
     },
     {
-      label: "Sync & Connectivity",
-      value: isOnline ? "Online" : "Offline",
+      label: "Active Suspected Leaks",
+      value: incidents ? String(openIncidentsCount) : "—",
+      sub: summary
+        ? `${incidents?.critical_count ?? 0} critical · ${summary.suspected_leak_nodes} abnormal node(s)`
+        : "Evaluating network...",
+      icon: WarningOctagon,
+      accent: "#DC2626",
+      softBg: "#FEF2F2",
+    },
+    {
+      label: "Average Response Time",
+      value: avgEtaMinutes !== null ? `${avgEtaMinutes} min` : "—",
       sub:
-        totalPendingEvents > 0
-          ? `${totalPendingEvents} event(s) buffered for sync`
-          : `SQLite ${bundle?.health.database.journal_mode?.toUpperCase() ?? "WAL"} synchronized`,
+        recs.length > 0
+          ? `Mean crew advisory ETA across ${recs.length} route(s) (DEMO)`
+          : "No active dispatch ETAs",
+      icon: ClockCountdown,
+      accent: "#B45309",
+      softBg: "#FFFBEB",
+    },
+    {
+      label: "Sensor Health",
+      value: sensorHealthPct !== null ? `${sensorHealthPct.toFixed(1)}%` : "—",
+      sub: summary
+        ? `${summary.online_nodes}/${summary.total_nodes} online · ${summary.degraded_nodes} degraded · ${summary.offline_nodes} offline`
+        : "Loading sensor telemetry...",
       icon: Pulse,
-      accent: isOnline ? "var(--status-normal)" : "var(--status-warning)",
-      softBg: isOnline ? "var(--status-normal-soft)" : "var(--status-warning-soft)",
+      accent: "#15803D",
+      softBg: "#ECFDF3",
     },
   ];
 
   return (
     <section aria-labelledby="overview-heading">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="overview-heading" className="text-sm font-semibold uppercase tracking-wider text-sky-300">
-          1 · Network Overview
+        <h2
+          id="overview-heading"
+          className="text-xs font-semibold uppercase tracking-[0.12em] text-[#1675D1]"
+        >
+          Operations Overview · DEMO / SIMULATED
         </h2>
-        <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-          All telemetry served from FastAPI + SQLite cache
+        <span className="text-xs text-[#627D98]">
+          Live telemetry from FastAPI + SQLite cache
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <article key={card.label} className="aqua-card flex flex-col justify-between gap-3 p-4">
+            <article
+              key={card.label}
+              className="rounded-2xl bg-white border border-[#DCE7F4] flex flex-col justify-between gap-3 p-5 shadow-[0_8px_24px_rgba(6,38,75,0.06)]"
+            >
               <div className="flex items-start justify-between gap-2">
-                <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                <span className="text-xs font-semibold text-[#334E68]">
                   {card.label}
                 </span>
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                   style={{ backgroundColor: card.softBg, color: card.accent }}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-5 w-5" weight="duotone" />
                 </span>
               </div>
 
               <div>
-                <p className="text-2xl font-bold tracking-tight tabular-nums">{card.value}</p>
-                <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                <p className="text-2xl font-bold tracking-tight tabular-nums text-[#06264B]">
+                  {card.value}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[#627D98]">
                   {card.sub}
                 </p>
               </div>

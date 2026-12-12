@@ -1,122 +1,108 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import {
   ArrowRight,
   Broadcast,
-  Pulse,
-  Scales,
+  ChartLineUp,
+  Star,
   Wrench,
 } from "@phosphor-icons/react";
-import { AQUA_EASE, SectionReveal } from "@/components/ui/AquaMotion";
+import { SectionReveal } from "@/components/ui/AquaMotion";
 
 const PROCESS_STEPS = [
   {
-    num: "01",
-    title: "Monitor",
-    subtitle: "Virtual pipeline telemetry",
-    description:
-      "Simulated pressure and flow readings stream continuously from virtual WNTR junctions across three simulated wards.",
+    num: "1",
+    title: "1. Monitor",
+    description: "Collect simulated pressure & flow sensor data across virtual nodes",
     icon: Broadcast,
-    accent: "#1E90FF",
   },
   {
-    num: "02",
-    title: "Detect",
-    subtitle: "Observed vs expected residuals",
-    description:
-      "Residual analysis isolates sustained pressure drops and unmetered inflow surges while filtering scheduled valve changes.",
-    icon: Pulse,
-    accent: "#00D4FF",
+    num: "2",
+    title: "2. Detect",
+    description: "Identify pressure drops, flow anomalies & leak confidence",
+    icon: ChartLineUp,
   },
   {
-    num: "03",
-    title: "Prioritize",
-    subtitle: "Equity and impact scoring",
-    description:
-      "Suspected and confirmed leaks are ranked using likelihood, sensor confidence, hospital proximity, water loss, and duration.",
-    icon: Scales,
-    accent: "#FF5A5F",
+    num: "3",
+    title: "3. Prioritize",
+    description: "Rank by human impact (hospitals, schools, communities)",
+    icon: Star,
   },
   {
-    num: "04",
-    title: "Recommend",
-    subtitle: "Explainable crew guidance",
-    description:
-      "Engineers receive valve isolation guidance, skill matched crew suggestions, and bypass notes ordered by urgency.",
+    num: "4",
+    title: "4. Recommend",
+    description: "Deliver actionable valve & repair crew suggestions",
     icon: Wrench,
-    accent: "#22C55E",
   },
 ];
 
 export function HowItWorksSection() {
-  const prefersReducedMotion = useReducedMotion();
-
   return (
-    <section id="how-it-works" className="py-24 bg-[#0B1220]">
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12">
-        <SectionReveal className="max-w-[680px] mb-12 space-y-3">
-          <p className="caption-3 font-mono uppercase tracking-widest text-[#00D4FF]">
-            How AquaSentinel Works
-          </p>
-          <h2 className="heading-3 text-white">
-            Four connected stages from hydraulic anomaly to dispatch guidance
-          </h2>
-        </SectionReveal>
+    <section id="how-it-works" className="bg-[#F6F9FD] text-[#0A2342] py-12 sm:py-16">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10">
+        <SectionReveal>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Heading Block matching IMAGE 2 */}
+            <div className="lg:col-span-4 space-y-4">
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1B75FF]">
+                  How It Works
+                </span>
+                <span className="h-[1px] w-14 bg-[#BFD5EE]" aria-hidden="true" />
+              </div>
 
-        <div className="relative">
-          {/* Desktop Connecting Water Line */}
-          <div
-            className="hidden lg:block absolute top-14 left-12 right-12 h-1 rounded-full bg-[#13213A] overflow-hidden"
-            aria-hidden="true"
-          >
-            <motion.div
-              animate={
-                prefersReducedMotion ? undefined : { x: ["-100%", "100%"] }
-              }
-              transition={{ duration: 3.2, repeat: Infinity, ease: AQUA_EASE }}
-              className="w-1/2 h-full bg-[#00D4FF]"
-            />
-          </div>
+              <h2 className="font-serif-display text-3xl sm:text-4xl font-bold leading-tight text-[#0A2342]">
+                From Data to Action
+              </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
-            {PROCESS_STEPS.map((step, idx) => {
-              const Icon = step.icon;
-              return (
-                <SectionReveal key={step.num} delay={idx * 0.08}>
-                  <article className="h-full rounded-2xl bg-[#13213A] border border-[#1E90FF]/25 hover:border-[#00D4FF]/55 p-6 flex flex-col justify-between gap-6 motion-aqua-hover hover:-translate-y-1">
-                    <div>
-                      <div className="flex items-center justify-between mb-6">
-                        <div className="w-12 h-12 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/35 flex items-center justify-center">
-                          <Icon
-                            className="w-6 h-6"
-                            style={{ color: step.accent }}
-                            weight="duotone"
-                          />
-                        </div>
-                        <span className="caption-3 font-mono px-3 py-1 rounded-full bg-[#0F1A2E] border border-[#1E90FF]/25 text-slate-300">
-                          STEP {step.num}
-                        </span>
-                      </div>
+              <p className="text-sm sm:text-base leading-relaxed text-[#475972]">
+                AquaSentinel evaluates simulated hydraulic readings, detects
+                pressure and flow anomalies, estimates leak likelihood, and
+                recommends equity-prioritized repair actions.
+              </p>
 
-                      <h3 className="heading-6 text-white mb-1">{step.title}</h3>
-                      <p className="caption-3 font-mono text-[#00D4FF] mb-3">
-                        {step.subtitle}
-                      </p>
-                      <p className="body-6 text-slate-300">{step.description}</p>
+              <div className="pt-1">
+                <Link
+                  href="/technology"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1B75FF] hover:bg-[#3388FF] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors"
+                >
+                  <span>See Process</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Right 4-Step Connected Pipeline matching IMAGE 2 */}
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
+              {PROCESS_STEPS.map((step, idx) => {
+                const Icon = step.icon;
+                return (
+                  <div
+                    key={step.num}
+                    className="relative flex flex-col items-center text-center bg-white rounded-2xl border border-[#DCE7F4] p-5 shadow-[0_8px_24px_rgba(10,35,66,0.05)]"
+                  >
+                    <div className="w-14 h-14 rounded-full bg-[#E4EFFB] border border-[#C6DCF5] flex items-center justify-center mb-3.5">
+                      <Icon className="w-6 h-6 text-[#1B75FF]" weight="duotone" />
                     </div>
-
+                    <h3 className="text-sm font-semibold text-[#0A2342]">
+                      {step.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[#526581] mt-1.5">
+                      {step.description}
+                    </p>
                     {idx < PROCESS_STEPS.length - 1 && (
-                      <div className="hidden lg:flex items-center justify-end text-[#00D4FF]">
-                        <ArrowRight className="w-4 h-4" />
-                      </div>
+                      <ArrowRight
+                        className="hidden md:block absolute -right-3.5 top-10 w-4 h-4 text-[#7CA7DA] z-10"
+                        aria-hidden="true"
+                      />
                     )}
-                  </article>
-                </SectionReveal>
-              );
-            })}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </SectionReveal>
       </div>
     </section>
   );

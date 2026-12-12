@@ -1,93 +1,94 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Drop } from "@phosphor-icons/react";
-import { DASHBOARD_ROUTE } from "@/lib/config";
-import { SectionReveal } from "@/components/ui/AquaMotion";
+import { ArrowRight, Drop, GithubLogo } from "@phosphor-icons/react";
+import { useAuth } from "@/lib/auth-context";
+import { DASHBOARD_ROUTE, GITHUB_URL } from "@/lib/config";
 
 export function FinalCtaSection() {
+  const { isAuthenticated, user } = useAuth();
+  const launchHref =
+    isAuthenticated && user
+      ? user.default_route ?? DASHBOARD_ROUTE
+      : `/login?next=${encodeURIComponent(DASHBOARD_ROUTE)}`;
+
   return (
-    <footer
-      id="cta"
-      className="bg-[#0B1220] border-t border-[#1E90FF]/20 pt-20 pb-12"
-    >
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12 space-y-12">
-        <SectionReveal>
-          <div className="rounded-2xl bg-[#13213A] border border-[#1E90FF]/35 p-8 sm:p-12 text-center space-y-6">
-            <div className="max-w-[680px] mx-auto space-y-4">
-              <h2 className="heading-3 sm:heading-2 text-white">
-                Protecting every drop.{" "}
-                <span className="text-[#00D4FF]">Prioritizing every life.</span>
-              </h2>
-              <p className="body-3 text-slate-300">
-                Smarter monitoring. Fairer priorities. More reliable water
-                infrastructure decisions.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              <Link
-                href={DASHBOARD_ROUTE}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] active:scale-[0.98] px-4 py-3 button-md text-white motion-aqua-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
-              >
-                <span>See it in action</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/live-map"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0F1A2E] hover:bg-[#172845] border border-[#1E90FF]/35 px-4 py-3 button-sm text-white motion-aqua-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D4FF]"
-              >
-                <span>Open live map</span>
-              </Link>
-            </div>
-          </div>
-        </SectionReveal>
-
-        <div className="rounded-2xl bg-[#0F1A2E] border border-[#1E90FF]/20 p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
-          <div className="md:col-span-5 space-y-3">
-            <div className="flex items-center gap-2 title-2">
-              <Drop className="w-5 h-5 text-[#00D4FF]" weight="fill" />
-              <span className="text-white font-semibold">Aqua</span>
-              <span className="text-[#1E90FF] font-semibold">Sentinel</span>
-            </div>
-            <p className="body-6 text-slate-400 max-w-md">
-              Software based water infrastructure intelligence hackathon
-              prototype uniting WNTR hydraulic simulation, residual leak
-              detection, equity weighted prioritization, and offline replay.
+    <footer id="contact" className="bg-[#061831] text-white border-t border-white/10">
+      {/* Compact Evaluation / Contact Strip */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-10 border-b border-white/10">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5 max-w-xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#60A5FA]">
+              AquaSentinel Operations &amp; Evaluation
             </p>
-            <p className="caption-5 text-slate-500">
-              Disclaimer: All wards, populations, and pipe readings are software
-              simulated demo data and do not represent live Bengaluru utility sensors.
+            <h2 className="font-serif-display text-2xl sm:text-3xl font-bold text-white">
+              Ready to inspect the simulated water intelligence dashboard?
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300">
+              DEMO / SIMULATED Notice: All sample wards, pipeline readings, maps,
+              and alerts are software-generated for evaluation and do not represent
+              live municipal sensor deployments.
             </p>
           </div>
 
-          <div className="md:col-span-3 space-y-2">
-            <p className="caption-3 font-mono uppercase tracking-wider text-white">
-              Operations Console
-            </p>
-            <ul className="space-y-2 caption-2 text-slate-400">
-              <li><Link href="/dashboard" className="hover:text-[#00D4FF]">Command Dashboard</Link></li>
-              <li><Link href="/live-map" className="hover:text-[#00D4FF]">Live Leak Map</Link></li>
-              <li><Link href="/impact" className="hover:text-[#00D4FF]">Equity and Impact</Link></li>
-              <li><Link href="/repairs" className="hover:text-[#00D4FF]">Repair Priority Queue</Link></li>
-              <li><Link href="/sensors" className="hover:text-[#00D4FF]">Sensors and Offline Sync</Link></li>
-              <li><Link href="/field" className="hover:text-[#00D4FF]">Field Crew Console</Link></li>
-            </ul>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href={launchHref}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#1B75FF] hover:bg-[#3388FF] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors"
+            >
+              <span>Launch Dashboard</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0D2B52] hover:bg-[#13386B] border border-white/15 px-4 py-2.5 text-sm font-medium text-slate-200 transition-colors"
+            >
+              <span>Role Sign In</span>
+            </Link>
           </div>
+        </div>
+      </div>
 
-          <div className="md:col-span-4 space-y-2">
-            <p className="caption-3 font-mono uppercase tracking-wider text-white">
-              Platform &amp; Governance
-            </p>
-            <ul className="space-y-2 caption-2 text-slate-400">
-              <li><Link href="/about" className="hover:text-[#00D4FF]">About AquaSentinel</Link></li>
-              <li><Link href="/features" className="hover:text-[#00D4FF]">Key Capabilities</Link></li>
-              <li><Link href="/technology" className="hover:text-[#00D4FF]">Technology Architecture</Link></li>
-              <li><Link href="/team" className="hover:text-[#00D4FF]">Our Team</Link></li>
-              <li><Link href="/privacy" className="hover:text-[#00D4FF]">Privacy Policy</Link></li>
-              <li><Link href="/terms" className="hover:text-[#00D4FF]">Terms of Evaluation</Link></li>
-            </ul>
-          </div>
+      {/* Main Footer Bar matching IMAGE 2 */}
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="space-y-1.5">
+          <Link href="/" className="inline-flex items-center gap-2">
+            <span className="w-7 h-7 rounded-lg bg-[#0D2B52] border border-[#389BFF]/40 flex items-center justify-center">
+              <Drop className="w-4 h-4 text-[#38BDF8]" weight="fill" />
+            </span>
+            <span className="text-base font-semibold">
+              Aqua<span className="text-[#389BFF]">Sentinel</span>
+            </span>
+          </Link>
+          <p className="text-xs text-slate-400">
+            Smarter Water. Stronger Bengaluru. · Predict. Prioritize. Protect.
+          </p>
+        </div>
+
+        <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300">
+          <Link href="/" className="hover:text-white">Home</Link>
+          <Link href="/about" className="hover:text-white">About</Link>
+          <Link href="/features" className="hover:text-white">Features</Link>
+          <Link href="/technology" className="hover:text-white">Technology</Link>
+          <Link href="/#contact" className="hover:text-white">Contact</Link>
+          <Link href="/privacy" className="hover:text-white">Privacy</Link>
+          <Link href="/terms" className="hover:text-white">Terms</Link>
+        </nav>
+
+        <div className="flex items-center gap-4 text-xs text-slate-400">
+          {GITHUB_URL ? (
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="AquaSentinel GitHub repository"
+              className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white"
+            >
+              <GithubLogo className="w-5 h-5" weight="fill" />
+              <span>GitHub</span>
+            </a>
+          ) : null}
+          <span>© 2026 AquaSentinel. All rights reserved.</span>
         </div>
       </div>
     </footer>

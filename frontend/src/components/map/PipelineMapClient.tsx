@@ -25,7 +25,13 @@ function FitBoundsHelper({ nodes }: { nodes: PipelineNode[] }) {
   useEffect(() => {
     if (nodes.length === 0) return;
     const bounds = nodes.map((n) => [n.lat, n.lng] as [number, number]);
-    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+    const fit = () => {
+      map.invalidateSize({ animate: false });
+      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14 });
+    };
+    fit();
+    const timer = setTimeout(fit, 180);
+    return () => clearTimeout(timer);
   }, [map, nodes]);
   return null;
 }
@@ -124,11 +130,11 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
     <section aria-labelledby="map-heading" className="aqua-card p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="map-heading" className="text-base font-semibold tracking-tight">
-            2 · Interactive Pipeline &amp; Ward Intelligence Map
+          <h2 id="map-heading" className="text-base font-semibold tracking-tight text-[#06264B]">
+            Interactive Pipeline &amp; Ward Intelligence Map
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Virtual pipeline topology, ward boundaries, suspected leak highlights, and node inspection
+            Virtual pipeline topology, ward boundaries, suspected leak highlights, and node inspection (DEMO / SIMULATED)
           </p>
         </div>
 
@@ -160,8 +166,8 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
             className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium"
             style={{
               backgroundColor: showWards ? "var(--accent-blue-soft)" : "var(--bg-inset)",
-              borderColor: "var(--border-subtle)",
-              color: showWards ? "var(--accent-sky)" : "var(--text-muted)",
+              borderColor: showWards ? "var(--border-strong)" : "var(--border-subtle)",
+              color: showWards ? "var(--accent-blue)" : "var(--text-muted)",
             }}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -174,8 +180,8 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
             className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium"
             style={{
               backgroundColor: showPipes ? "var(--accent-blue-soft)" : "var(--bg-inset)",
-              borderColor: "var(--border-subtle)",
-              color: showPipes ? "var(--accent-sky)" : "var(--text-muted)",
+              borderColor: showPipes ? "var(--border-strong)" : "var(--border-subtle)",
+              color: showPipes ? "var(--accent-blue)" : "var(--text-muted)",
             }}
           >
             <span>Pipes</span>
@@ -203,7 +209,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
               color: useOfflineGrid
                 ? "var(--status-warning)"
                 : useGoogleMaps
-                  ? "var(--accent-sky)"
+                  ? "var(--accent-blue)"
                   : "var(--text-secondary)",
             }}
             title={
@@ -228,15 +234,15 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_310px]">
         {/* Leaflet Canvas */}
         <div
           className="relative isolate z-0 h-[430px] overflow-hidden rounded-xl border sm:h-[480px]"
           style={{
             borderColor: "var(--border-strong)",
-            backgroundColor: "var(--bg-inset)",
+            backgroundColor: "#EAF4FC",
             backgroundImage: useOfflineGrid
-              ? "linear-gradient(to right, rgba(56,189,248,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.07) 1px, transparent 1px)"
+              ? "linear-gradient(to right, rgba(22,117,209,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(22,117,209,0.12) 1px, transparent 1px)"
               : undefined,
             backgroundSize: useOfflineGrid ? "32px 32px" : undefined,
           }}
@@ -402,10 +408,11 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
 
           {/* Compact Map Legend Overlay */}
           <div
-            className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2.5 rounded-lg border px-3 py-1.5 text-[11px]"
+            className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2.5 rounded-lg border px-3 py-1.5 text-[11px] font-medium shadow-sm"
             style={{
-              backgroundColor: "rgba(5, 11, 24, 0.9)",
-              borderColor: "var(--border-subtle)",
+              backgroundColor: "rgba(255, 255, 255, 0.94)",
+              borderColor: "var(--border-strong)",
+              color: "var(--text-primary)",
             }}
           >
             <span className="flex items-center gap-1.5">
@@ -441,7 +448,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-400">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#1675D1]">
                       <MapPin className="h-3 w-3" />
                       {selectedNode.id} · {selectedNode.node_type}
                     </span>
@@ -492,10 +499,10 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
 
                 {selectedNode.latest_reading?.anomaly_reason && (
                   <div
-                    className="rounded-lg border px-3 py-2 text-xs text-amber-200"
+                    className="rounded-lg border px-3 py-2 text-xs text-amber-900"
                     style={{
                       backgroundColor: "var(--status-warning-soft)",
-                      borderColor: "rgba(245, 158, 11, 0.35)",
+                      borderColor: "#FDE68A",
                     }}
                   >
                     {selectedNode.latest_reading.anomaly_reason}
@@ -510,7 +517,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                       borderColor: "var(--border-subtle)",
                     }}
                   >
-                    <div className="mb-1 flex items-center justify-between font-semibold text-sky-300">
+                    <div className="mb-1 flex items-center justify-between font-semibold text-[#1675D1]">
                       <span>Ward Context ({selectedWard.code})</span>
                       <span className="tabular-nums">
                         Pop. {selectedWard.population.toLocaleString()}
@@ -535,12 +542,12 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                   <div
                     className="rounded-xl border p-3.5 text-xs"
                     style={{
-                      backgroundColor: "rgba(239, 68, 68, 0.08)",
-                      borderColor: "var(--border-critical)",
+                      backgroundColor: "#FEF2F2",
+                      borderColor: "#FECACA",
                     }}
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 font-semibold text-red-300">
+                      <span className="inline-flex items-center gap-1 font-semibold text-red-700">
                         <AlertCircle className="h-3.5 w-3.5" />
                         Active Incident #{selectedIncident.priority_rank ?? "—"}
                       </span>
@@ -552,7 +559,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                         {selectedIncident.severity}
                       </span>
                     </div>
-                    <p className="font-medium text-slate-100">{selectedIncident.title}</p>
+                    <p className="font-semibold text-[#06264B]">{selectedIncident.title}</p>
                     <div className="mt-2 grid grid-cols-2 gap-1.5 tabular-nums text-[11px]" style={{ color: "var(--text-secondary)" }}>
                       <span>
                         Likelihood: {(selectedIncident.leak_likelihood * 100).toFixed(0)}%
@@ -579,18 +586,18 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                       <button
                         type="button"
                         onClick={() => void handleQuickAck()}
-                        className="rounded-lg border px-2.5 py-1.5 text-xs font-medium"
+                        className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold"
                         style={{
                           backgroundColor: "var(--bg-surface)",
                           borderColor: "var(--border-strong)",
-                          color: "var(--accent-cyan)",
+                          color: "var(--accent-blue)",
                         }}
                       >
                         Acknowledge
                       </button>
                     </div>
                     {ackFeedback && (
-                      <p className="mt-2 flex items-center gap-1 text-[11px] text-emerald-300">
+                      <p className="mt-2 flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                         <CheckCircle className="h-3 w-3 shrink-0" />
                         {ackFeedback}
                       </p>
@@ -605,7 +612,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                       color: "var(--text-muted)",
                     }}
                   >
-                    <span className="flex items-center gap-1.5 font-medium text-emerald-300">
+                    <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
                       <Radio className="h-3.5 w-3.5" />
                       No active leak incident at this node.
                     </span>

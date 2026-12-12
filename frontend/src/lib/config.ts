@@ -1,6 +1,9 @@
 export const DASHBOARD_ROUTE =
   process.env.NEXT_PUBLIC_DASHBOARD_ROUTE || "/dashboard";
 
+export const GITHUB_URL =
+  process.env.NEXT_PUBLIC_GITHUB_URL?.trim() || "";
+
 export const BACKEND_API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
 

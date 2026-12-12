@@ -1,48 +1,54 @@
 /* ==========================================================================
-   AquaSentinel Unified Design System (Aligned with landing-page-design)
-   Flat Dark Navy Surfaces · Zero Background Gradients · Tailwind Scale
+   AquaSentinel Unified Design System (Master Landing Page Identity)
+   Deep Navy (#06264B) · Dark Navy (#031A35) · Primary Blue (#1675D1)
+   Sky Blue (#56B8F5) · Light Blue (#EAF4FC) · White (#FFFFFF) · Soft Grey (#F4F7FA)
    ========================================================================== */
 
 :root {
-  /* Core Flat Dark Navy Surfaces */
-  --bg-canvas: #0b1220;
-  --bg-canvas-elevated: #0f1a2e;
-  --bg-surface: #13213a;
-  --bg-surface-elevated: #172845;
-  --bg-surface-hover: #1c3154;
-  --bg-inset: #09101d;
+  /* Core Surfaces */
+  --bg-canvas: #f4f7fa;
+  --bg-canvas-elevated: #eaf4fc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-surface-hover: #eaf4fc;
+  --bg-inset: #f4f7fa;
+
+  /* Navy Structural Surfaces (Sidebar, Hero, Featured Banners) */
+  --navy-deep: #06264b;
+  --navy-dark: #031a35;
+  --navy-elevated: #0b3363;
 
   /* Typography Hierarchy */
-  --text-primary: #ffffff;
-  --text-secondary: #cbd5e1;
-  --text-muted: #8aa0bf;
-  --text-inverse: #060b14;
+  --text-primary: #06264b;
+  --text-secondary: #334e68;
+  --text-muted: #627d98;
+  --text-inverse: #ffffff;
 
   /* Brand Highlights */
-  --accent-cyan: #00d4ff;
-  --accent-cyan-soft: rgba(0, 212, 255, 0.14);
-  --accent-blue: #1e90ff;
-  --accent-sky: #38bdf8;
-  --accent-blue-soft: rgba(30, 144, 255, 0.16);
+  --accent-blue: #1675d1;
+  --accent-sky: #56b8f5;
+  --accent-cyan: #1675d1;
+  --accent-cyan-soft: #eaf4fc;
+  --accent-blue-soft: #eaf4fc;
 
   /* Telemetry & Severity Semantics */
-  --status-normal: #22c55e;
-  --status-normal-soft: rgba(34, 197, 94, 0.14);
-  --status-warning: #f5a524;
-  --status-warning-soft: rgba(245, 165, 36, 0.16);
-  --status-critical: #ff5a5f;
-  --status-critical-soft: rgba(255, 90, 95, 0.16);
-  --status-offline: #64748b;
-  --status-offline-soft: rgba(100, 116, 139, 0.18);
+  --status-normal: #15803d;
+  --status-normal-soft: #ecfdf3;
+  --status-warning: #b45309;
+  --status-warning-soft: #fffbeb;
+  --status-critical: #dc2626;
+  --status-critical-soft: #fef2f2;
+  --status-offline: #475569;
+  --status-offline-soft: #f1f5f9;
 
   /* Uniform Perimeter Borders & Shadows */
-  --border-subtle: rgba(30, 144, 255, 0.2);
-  --border-strong: rgba(0, 212, 255, 0.36);
-  --border-critical: rgba(255, 90, 95, 0.45);
-  --shadow-card: 0 12px 28px rgba(2, 6, 23, 0.44);
-  --shadow-drawer: 0 20px 48px rgba(2, 6, 23, 0.72);
+  --border-subtle: #dce7f4;
+  --border-strong: #b8d4ee;
+  --border-critical: #fecaca;
+  --shadow-card: 0 8px 24px rgba(6, 38, 75, 0.06);
+  --shadow-drawer: 0 20px 48px rgba(3, 26, 53, 0.24);
 
-  /* Spacing Scale (B2) */
+  /* Spacing Scale */
   --space-0: 0px;
   --space-25: 2px;
   --space-50: 4px;
@@ -57,12 +63,12 @@
   --space-800: 80px;
   --space-900: 96px;
 
-  /* Nested Corner Radii (B3) */
+  /* Nested Corner Radii */
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.5rem;
 
-  /* Motion Base Curve (B7) */
+  /* Motion Base Curve */
   --ease-aqua: cubic-bezier(0.22, 1, 0.36, 1);
 }

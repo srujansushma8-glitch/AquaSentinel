@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, ApiClientError } from "@/lib/api-client";
 import { clearStoredToken, getStoredToken, setStoredToken } from "@/lib/auth-storage";
 import type { RoleName, UserProfile } from "@/types/auth";
 
@@ -24,9 +24,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const ROUTE_ALLOWED_ROLES: Record<string, RoleName[]> = {
   "/dashboard": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
   "/live-map": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
-  "/repairs": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
+  "/leak-detection": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
   "/impact": ["system_admin", "city_engineer", "ward_engineer"],
+  "/repairs": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
   "/sensors": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
+  "/analytics": ["system_admin", "city_engineer", "ward_engineer"],
+  "/settings": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
+  "/profile": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
+  "/field": ["system_admin", "city_engineer", "ward_engineer", "field_crew"],
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -48,9 +53,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const profile = await apiClient.me();
       setUser(profile);
-    } catch {
-      clearStoredToken();
-      setUser(null);
+    } catch (err) {
+      if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
+        clearStoredToken();
+        setUser(null);
+      } else {
+        // Transient network failure should not silently erase a persisted session token
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -78,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const demoLogin = useCallback(async (role: RoleName): Promise<string> => {
     setSuppressNextRedirect(false);
     const res = await apiClient.demoLogin(role);
-    setStoredToken(res.access_token, false);
+    setStoredToken(res.access_token, true);
     setUser(res.user);
     return res.redirect_to;
   }, []);
