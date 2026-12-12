@@ -1,13 +1,35 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { Suspense, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Lock, ShieldAlert } from "lucide-react";
+import { Lock, ShieldWarning } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import type { RoleName } from "@/types/auth";
 
-export function AuthGuard({
+function AuthSkeletonFallback() {
+  return (
+    <div className="min-h-dvh bg-[#0B1220] text-white p-6 space-y-6">
+      <div className="h-16 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse" />
+      <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-3 h-80 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse" />
+        <div className="lg:col-span-9 space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-28 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse"
+              />
+            ))}
+          </div>
+          <div className="h-96 rounded-2xl bg-[#13213A] border border-[#1E90FF]/20 animate-pulse" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AuthGuardInner({
   allowedRoles,
   children,
 }: {
@@ -26,42 +48,40 @@ export function AuthGuard({
   }, [isAuthenticated, loading, pathname, router]);
 
   if (loading || !isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-[#0B1220] text-white flex flex-col items-center justify-center gap-3 px-6">
-        <div className="w-10 h-10 rounded-full border-2 border-[#1E90FF]/30 border-t-[#00D4FF] animate-spin" />
-        <p className="text-sm font-mono text-slate-300">
-          Verifying AquaSentinel session...
-        </p>
-      </div>
-    );
+    return <AuthSkeletonFallback />;
   }
 
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
     return (
-      <div className="min-h-screen bg-[#0B1220] text-white flex items-center justify-center px-6">
-        <div className="max-w-md w-full rounded-3xl bg-[#0F1D34] border border-[#FF5A5F]/40 p-8 text-center space-y-4 shadow-2xl">
-          <div className="w-12 h-12 rounded-2xl bg-[#FF5A5F]/15 border border-[#FF5A5F]/40 flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-6 h-6 text-[#FF5A5F]" />
+      <div className="min-h-dvh bg-[#0B1220] text-white flex items-center justify-center px-6">
+        <div className="max-w-md w-full rounded-2xl bg-[#13213A] border border-[#FF5A5F]/45 p-8 text-center space-y-6 shadow-[0_20px_48px_rgba(2,6,23,0.72)]">
+          <div className="w-12 h-12 rounded-xl bg-[#0F1A2E] border border-[#FF5A5F]/45 flex items-center justify-center mx-auto">
+            <ShieldWarning className="w-6 h-6 text-[#FF5A5F]" weight="duotone" />
           </div>
-          <h1 className="text-xl font-bold text-white">Access Restricted (403)</h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
-            Your signed-in role (
-            <span className="text-[#00D4FF] font-semibold">{user.role_label}</span>) does
-            not have permission to open <code className="font-mono">{pathname}</code>.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="space-y-2">
+            <h1 className="heading-5 text-white">Access Restricted (403)</h1>
+            <p className="body-6 text-slate-300">
+              Your signed in role (
+              <span className="text-[#00D4FF] font-semibold">
+                {user.role_label}
+              </span>
+              ) does not have permission to open{" "}
+              <code className="font-mono text-white">{pathname}</code>.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
             <Link
               href={user.default_route}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#1E90FF] to-[#00A8FF] text-white text-sm font-semibold"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] px-4 py-2 button-sm text-white motion-aqua-hover"
             >
               <Lock className="w-4 h-4" />
-              Go to My Workspace
+              <span>Go to my workspace</span>
             </Link>
             <Link
               href="/"
-              className="px-5 py-2.5 rounded-full border border-sky-400/30 text-slate-200 text-sm font-medium hover:border-[#00D4FF]"
+              className="rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/35 px-4 py-2 button-sm text-slate-200 hover:text-white"
             >
-              Back Home
+              Back home
             </Link>
           </div>
         </div>
@@ -70,4 +90,20 @@ export function AuthGuard({
   }
 
   return <>{children}</>;
+}
+
+export function AuthGuard({
+  allowedRoles,
+  children,
+}: {
+  allowedRoles?: RoleName[];
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={<AuthSkeletonFallback />}>
+      <AuthGuardInner allowedRoles={allowedRoles}>
+        {children}
+      </AuthGuardInner>
+    </Suspense>
+  );
 }

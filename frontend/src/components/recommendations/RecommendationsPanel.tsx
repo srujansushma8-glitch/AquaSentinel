@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Award, CheckCircle2, MapPin, ShieldAlert, Timer, Wrench } from "lucide-react";
+import Link from "next/link";
+import {
+  CheckCircle,
+  MapPin,
+  Medal,
+  ShieldWarning,
+  Timer,
+  Wrench,
+} from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
@@ -77,7 +85,7 @@ export function RecommendationsPanel() {
             color: "var(--accent-sky)",
           }}
         >
-          <ShieldAlert className="h-3.5 w-3.5" />
+          <ShieldWarning className="h-3.5 w-3.5" />
           Advisory Only · Non-Dispatched
         </span>
       </div>
@@ -143,7 +151,7 @@ export function RecommendationsPanel() {
                   style={{ backgroundColor: "var(--bg-surface)" }}
                 >
                   <span className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                    <Award className="h-3 w-3 text-cyan-400" />
+                    <Medal className="h-3 w-3 text-cyan-400" />
                     Skill Match
                   </span>
                   <span className="mt-0.5 block font-bold tabular-nums">
@@ -191,43 +199,47 @@ export function RecommendationsPanel() {
               </div>
               <p style={{ color: "var(--text-muted)" }}>{rec.rationale}</p>
 
-              {(canApprove || canUpdateStatus) && (
-                <div className="flex flex-wrap items-center gap-2 pt-2">
-                  {canApprove && (
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <Link
+                  href={`/incidents/${encodeURIComponent(rec.incident_id)}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#1E90FF]/35 bg-[#0F1A2E] px-2.5 py-1 text-xs font-semibold text-slate-200 hover:text-white"
+                >
+                  <span>Leak Dossier</span>
+                </Link>
+                {canApprove && (
+                  <button
+                    type="button"
+                    disabled={busyId === rec.incident_id}
+                    onClick={() => void handleApprove(rec.incident_id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E90FF]/45 bg-[#1E90FF]/15 px-2.5 py-1 text-xs font-semibold text-[#00D4FF] hover:bg-[#1E90FF]/25 disabled:opacity-50"
+                  >
+                    <CheckCircle className="h-3.5 w-3.5" />
+                    <span>Approve Dispatch</span>
+                  </button>
+                )}
+                {canUpdateStatus && (
+                  <>
                     <button
                       type="button"
                       disabled={busyId === rec.incident_id}
-                      onClick={() => void handleApprove(rec.incident_id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E90FF]/45 bg-[#1E90FF]/15 px-2.5 py-1 text-[11px] font-semibold text-[#00D4FF] hover:bg-[#1E90FF]/25 disabled:opacity-50"
+                      onClick={() => void handleRepairStatus(rec.incident_id, "in_progress")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>Approve Dispatch</span>
+                      <Wrench className="h-3.5 w-3.5" />
+                      <span>Mark In Progress</span>
                     </button>
-                  )}
-                  {canUpdateStatus && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={busyId === rec.incident_id}
-                        onClick={() => void handleRepairStatus(rec.incident_id, "in_progress")}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
-                      >
-                        <Wrench className="h-3.5 w-3.5" />
-                        <span>Mark In Progress</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === rec.incident_id}
-                        onClick={() => void handleRepairStatus(rec.incident_id, "resolved")}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Mark Resolved</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+                    <button
+                      type="button"
+                      disabled={busyId === rec.incident_id}
+                      onClick={() => void handleRepairStatus(rec.incident_id, "resolved")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50"
+                    >
+                      <CheckCircle className="h-3.5 w-3.5" />
+                      <span>Mark Resolved</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </article>
         ))}

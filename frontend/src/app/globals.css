@@ -4,23 +4,17 @@
 
 @theme {
   --color-abyss: #0B1220;
-  --color-navy: #0B2A4A;
-  --color-marine: #0C1E38;
-  --color-slate-blue: #122B4D;
+  --color-navy: #0F1A2E;
+  --color-marine: #13213A;
+  --color-slate-blue: #172845;
   --color-electric: #1E90FF;
   --color-coral: #FF5A5F;
-  --color-aqua-50: #ecfeff;
-  --color-aqua-100: #cffafe;
-  --color-aqua-200: #a5f3fc;
-  --color-aqua-300: #67e8f9;
   --color-aqua-400: #00D4FF;
   --color-aqua-500: #1E90FF;
-  --color-aqua-600: #0891b2;
   --animate-water-flow: water-flow 3.8s linear infinite;
-  --animate-ripple-expand: ripple-expand 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  --animate-caustic-drift: caustic-drift 12s ease-in-out infinite;
-  --animate-droplet-fall: droplet-fall 2.6s ease-in infinite;
-  --animate-signal-pulse: signal-pulse 2.2s ease-in-out infinite;
+  --animate-ripple-expand: ripple-expand 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  --animate-droplet-fall: droplet-fall 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  --animate-signal-pulse: signal-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @keyframes water-flow {
@@ -33,35 +27,25 @@
   100% { transform: scale(2.2); opacity: 0; }
 }
 
-@keyframes caustic-drift {
-  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
-  50% { transform: translate3d(20px, -10px, 0) scale(1.05); }
-}
-
 @keyframes droplet-fall {
-  0% { transform: translateY(-6px) scaleY(0.8); opacity: 0; }
-  25% { opacity: 0.85; }
+  0% { transform: translateY(-6px); opacity: 0; }
+  25% { opacity: 0.9; }
   85% { opacity: 0.6; }
-  100% { transform: translateY(72px) scaleY(1.15); opacity: 0; }
+  100% { transform: translateY(72px); opacity: 0; }
 }
 
 @keyframes signal-pulse {
-  0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 8px rgba(30, 144, 255, 0.6)); }
-  50% { opacity: 1; filter: drop-shadow(0 0 18px rgba(0, 212, 255, 0.95)); }
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 
-.glass-panel {
-  background: rgba(11, 21, 38, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(30, 144, 255, 0.25);
+@keyframes leakPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.45); opacity: 0.35; }
 }
 
-.glass-panel-subtle {
-  background: rgba(11, 18, 32, 0.76);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(56, 189, 248, 0.16);
+.leak-pulse-ring {
+  animation: leakPulse 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @layer base {
@@ -70,20 +54,86 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    font-style: normal;
     min-block-size: 100dvh;
     overflow-x: clip;
   }
 
-  * {
+  *,
+  *::before,
+  *::after {
     border-color: var(--border-subtle);
+    font-style: normal;
   }
+
+  h1, h2, h3, h4, h5, h6 {
+    text-wrap: balance;
+  }
+
+  p, li {
+    text-wrap: pretty;
+  }
+}
+
+/* ==========================================================================
+   Skill B1 Named Text Styles — Exact Tailwind Scale + Paired Line Heights
+   Zero italics · Zero weights above 700 · Balance/Pretty Wrapping
+   ========================================================================== */
+.heading-1 { font-size: 3.75rem; line-height: 1; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+.heading-2 { font-size: 3rem; line-height: 1; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.heading-3 { font-size: 2.25rem; line-height: 2.5rem; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.heading-4 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.heading-5 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.heading-6 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; text-wrap: balance; }
+
+.title-1 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 500; text-wrap: balance; }
+.title-2 { font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; text-wrap: balance; }
+.title-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; }
+.title-4 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.title-5 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+
+.body-1 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; text-wrap: pretty; }
+.body-2 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; text-wrap: pretty; }
+.body-3 { font-size: 1rem; line-height: 1.5rem; font-weight: 400; text-wrap: pretty; }
+.body-4 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; text-wrap: pretty; }
+.body-5 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; text-wrap: pretty; }
+.body-6 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; text-wrap: pretty; }
+
+.button-lg { font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; }
+.button-md { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.button-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.button-xsm { font-size: 0.75rem; line-height: 1rem; font-weight: 600; }
+
+.caption-1 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.caption-2 { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
+.caption-3 { font-size: 0.75rem; line-height: 1rem; font-weight: 600; }
+.caption-4 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+.caption-5 { font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
+
+/* B5 Hero Text Gradient — ONLY gradient permitted (text only, never background) */
+.hero-heading-gradient {
+  background-image: linear-gradient(90deg, #FFFFFF 0%, #9BC7FF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* B7 Weighted Deceleration Transitions */
+.motion-aqua {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: 500ms;
+}
+
+.motion-aqua-hover {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: 300ms;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Dashboard Card & Panel Surfaces — Restrained elevation, zero muddy glassmorphism */
+/* Flat Architectural Card Surfaces — Zero Background Gradients, Full Perimeter Borders */
 .aqua-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -98,14 +148,26 @@
   box-shadow: var(--shadow-card);
 }
 
-/* Scrollable Containers — Reserve gutter & contain scroll chaining */
+.glass-panel {
+  background-color: rgba(15, 26, 46, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(30, 144, 255, 0.28);
+}
+
+.glass-panel-subtle {
+  background-color: rgba(11, 18, 32, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
 .aqua-scroll {
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
 
-/* Performance Isolation for Heavy Sections */
 .aqua-section-isolated {
   content-visibility: auto;
   contain-intrinsic-size: auto 100% auto 420px;
@@ -177,7 +239,8 @@
 
   .responsive-table tbody td::before {
     content: attr(data-label);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -198,22 +261,6 @@
   color: var(--text-primary) !important;
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-card) !important;
-}
-
-@keyframes leakPulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.85;
-  }
-  50% {
-    transform: scale(1.45);
-    opacity: 0.35;
-  }
-}
-
-.leak-pulse-ring {
-  animation: leakPulse 2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

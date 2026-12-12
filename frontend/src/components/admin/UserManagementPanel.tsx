@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Shield, UserPlus, CheckCircle2, Ban } from "lucide-react";
+import { CheckCircle, Prohibit, Shield, UserPlus } from "@phosphor-icons/react";
 import { apiClient, ApiClientError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import type { RoleName, UserProfile } from "@/types/auth";
@@ -221,9 +221,9 @@ export function UserManagementPanel() {
                       }`}
                     >
                       {u.is_active ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <CheckCircle className="w-3.5 h-3.5" />
                       ) : (
-                        <Ban className="w-3.5 h-3.5" />
+                        <Prohibit className="w-3.5 h-3.5" />
                       )}
                       {u.is_active ? "Active" : "Disabled"}
                     </span>

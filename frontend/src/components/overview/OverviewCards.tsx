@@ -2,12 +2,12 @@
 
 import React from "react";
 import {
-  Activity,
-  AlertOctagon,
-  Droplet,
-  Radio,
-  ShieldAlert,
-} from "lucide-react";
+  Broadcast,
+  Drop,
+  Pulse,
+  ShieldWarning,
+  WarningOctagon,
+} from "@phosphor-icons/react";
 import { useSync } from "@/lib/sync-manager";
 
 export function OverviewCards() {
@@ -25,7 +25,7 @@ export function OverviewCards() {
       sub: summary
         ? `${summary.online_nodes} online · ${summary.degraded_nodes} degraded · ${summary.offline_nodes} offline`
         : "Loading telemetry...",
-      icon: Radio,
+      icon: Broadcast,
       accent: "var(--accent-cyan)",
       softBg: "var(--accent-cyan-soft)",
     },
@@ -35,7 +35,7 @@ export function OverviewCards() {
       sub: summary
         ? `${summary.suspected_leak_nodes} nodes showing pressure/flow anomaly`
         : "Evaluating network...",
-      icon: Droplet,
+      icon: Drop,
       accent: "var(--status-warning)",
       softBg: "var(--status-warning-soft)",
     },
@@ -43,7 +43,7 @@ export function OverviewCards() {
       label: "Critical Incidents",
       value: incidents ? String(incidents.critical_count) : "—",
       sub: "Ranked by Srujan equity-impact model",
-      icon: AlertOctagon,
+      icon: WarningOctagon,
       accent: "var(--status-critical)",
       softBg: "var(--status-critical-soft)",
     },
@@ -55,7 +55,7 @@ export function OverviewCards() {
       sub: waterLoss
         ? `${waterLoss.projected_daily_loss_liters.toLocaleString()} L/day · Top: ${waterLoss.top_loss_ward}`
         : "Calculating volume loss...",
-      icon: ShieldAlert,
+      icon: ShieldWarning,
       accent: "var(--accent-sky)",
       softBg: "var(--accent-blue-soft)",
     },
@@ -66,7 +66,7 @@ export function OverviewCards() {
         totalPendingEvents > 0
           ? `${totalPendingEvents} event(s) buffered for sync`
           : `SQLite ${bundle?.health.database.journal_mode?.toUpperCase() ?? "WAL"} synchronized`,
-      icon: Activity,
+      icon: Pulse,
       accent: isOnline ? "var(--status-normal)" : "var(--status-warning)",
       softBg: isOnline ? "var(--status-normal-soft)" : "var(--status-warning-soft)",
     },

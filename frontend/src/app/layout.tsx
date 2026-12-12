@@ -1,29 +1,58 @@
 import type { Metadata } from "next";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
+import "@fontsource/geist-mono/400.css";
+import "@fontsource/geist-mono/500.css";
+import "@fontsource/geist-mono/600.css";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { SyncProvider } from "@/lib/sync-manager";
 
 export const metadata: Metadata = {
-  title: "AquaSentinel — Predict. Prioritize. Protect.",
+  metadataBase: new URL("http://localhost:3000"),
+  title: {
+    default: "AquaSentinel · Predict. Prioritize. Protect.",
+    template: "%s · AquaSentinel",
+  },
   description:
-    "An intelligent water infrastructure platform that detects leaks, prioritizes repairs based on human impact, and helps keep water supply reliable.",
+    "Software simulated water infrastructure intelligence platform combining WNTR hydraulic modeling, explainable leak detection, equity weighted repair prioritization, and offline synchronization.",
+  icons: {
+    icon: "/icon.svg",
+  },
+  openGraph: {
+    title: "AquaSentinel · Water Infrastructure Intelligence Platform",
+    description:
+      "Detect simulated underground pipeline leaks, prioritize repairs around hospitals and schools, and coordinate field crews online or offline.",
+    type: "website",
+    images: ["/images/hero-bengaluru-cutaway.jpg"],
+  },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang="en"
       className="h-full antialiased"
       style={
         {
-          "--font-sans":
-            "'Inter', 'Poppins', system-ui, -apple-system, sans-serif",
-          "--font-mono":
-            "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+          "--font-sans": "'Poppins', system-ui, -apple-system, sans-serif",
+          "--font-mono": "'Geist Mono', ui-monospace, SFMono-Regular, monospace",
         } as React.CSSProperties
       }
     >
-      <body className="min-h-dvh flex flex-col">
+      <body className="min-h-dvh flex flex-col bg-[#0B1220] text-white">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-[#1E90FF] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:outline-none focus:ring-2 focus:ring-[#00D4FF]"
+        >
+          Skip to main content
+        </a>
         <AuthProvider>
           <SyncProvider>{children}</SyncProvider>
         </AuthProvider>

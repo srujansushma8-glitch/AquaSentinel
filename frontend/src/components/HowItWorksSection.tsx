@@ -1,81 +1,81 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Activity, ArrowRight, Radio, Scale, Wrench } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowRight,
+  Broadcast,
+  Pulse,
+  Scales,
+  Wrench,
+} from "@phosphor-icons/react";
+import { AQUA_EASE, SectionReveal } from "@/components/ui/AquaMotion";
 
 const PROCESS_STEPS = [
   {
     num: "01",
     title: "Monitor",
-    subtitle: "Virtual Pipeline Telemetry",
+    subtitle: "Virtual pipeline telemetry",
     description:
-      "Simulated pressure (bar) and flow (L/s) readings stream continuously from virtual WNTR/EPANET junctions across 3 simulated wards.",
-    icon: Radio,
+      "Simulated pressure and flow readings stream continuously from virtual WNTR junctions across three simulated wards.",
+    icon: Broadcast,
     accent: "#1E90FF",
   },
   {
     num: "02",
     title: "Detect",
-    subtitle: "Observed vs. Expected Residuals",
+    subtitle: "Observed vs expected residuals",
     description:
-      "Residuals isolate sustained pressure drops and unmetered inflow surges while filtering out scheduled valve throttles and demand shifts.",
-    icon: Activity,
+      "Residual analysis isolates sustained pressure drops and unmetered inflow surges while filtering scheduled valve changes.",
+    icon: Pulse,
     accent: "#00D4FF",
   },
   {
     num: "03",
     title: "Prioritize",
-    subtitle: "Equity & Impact Scoring",
+    subtitle: "Equity and impact scoring",
     description:
-      "Suspected and confirmed leaks are ranked using likelihood, sensor confidence, hospital/school impact, water loss, and duration.",
-    icon: Scale,
+      "Suspected and confirmed leaks are ranked using likelihood, sensor confidence, hospital proximity, water loss, and duration.",
+    icon: Scales,
     accent: "#FF5A5F",
   },
   {
     num: "04",
     title: "Recommend",
-    subtitle: "Actionable Dispatch Plan",
+    subtitle: "Explainable crew guidance",
     description:
-      "Operators receive valve isolation guidance, crew skill matches, and critical-facility bypass advisories ordered by urgency.",
+      "Engineers receive valve isolation guidance, skill matched crew suggestions, and bypass notes ordered by urgency.",
     icon: Wrench,
     accent: "#22C55E",
   },
 ];
 
 export function HowItWorksSection() {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
-    <section
-      id="how-it-works"
-      className="py-24 sm:py-28 bg-gradient-to-b from-[#0B1220] via-[#0B2A4A]/35 to-[#0B1220] relative overflow-hidden"
-    >
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.55 }}
-          className="text-center max-w-2xl mx-auto mb-16"
-        >
-          <p className="text-xs font-mono uppercase tracking-[0.22em] text-[#00D4FF] mb-3">
+    <section id="how-it-works" className="py-24 bg-[#0B1220]">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-12">
+        <SectionReveal className="max-w-[680px] mb-12 space-y-3">
+          <p className="caption-3 font-mono uppercase tracking-widest text-[#00D4FF]">
             How AquaSentinel Works
           </p>
-          <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
-            Four connected stages from{" "}
-            <span className="text-[#1E90FF]">hydraulic anomaly to crew dispatch</span>
+          <h2 className="heading-3 text-white">
+            Four connected stages from hydraulic anomaly to dispatch guidance
           </h2>
-        </motion.div>
+        </SectionReveal>
 
-        {/* Horizontal 4-Step Connected Process Diagram */}
         <div className="relative">
-          {/* Desktop Horizontal Connecting Pipe Line */}
+          {/* Desktop Connecting Water Line */}
           <div
-            className="hidden lg:block absolute top-14 left-[10%] right-[10%] h-[3px] rounded-full bg-[#0B2A4A] overflow-hidden"
+            className="hidden lg:block absolute top-14 left-12 right-12 h-1 rounded-full bg-[#13213A] overflow-hidden"
             aria-hidden="true"
           >
             <motion.div
-              animate={{ x: ["-100%", "100%"] }}
-              transition={{ duration: 3.5, repeat: Infinity, ease: "linear" }}
-              className="w-1/2 h-full bg-gradient-to-r from-transparent via-[#00D4FF] to-transparent"
+              animate={
+                prefersReducedMotion ? undefined : { x: ["-100%", "100%"] }
+              }
+              transition={{ duration: 3.2, repeat: Infinity, ease: AQUA_EASE }}
+              className="w-1/2 h-full bg-[#00D4FF]"
             />
           </div>
 
@@ -83,43 +83,36 @@ export function HowItWorksSection() {
             {PROCESS_STEPS.map((step, idx) => {
               const Icon = step.icon;
               return (
-                <motion.div
-                  key={step.num}
-                  initial={{ opacity: 0, y: 22 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.5, delay: idx * 0.1 }}
-                  className="relative rounded-2xl bg-[#0F1D34]/85 border border-[#1E90FF]/25 hover:border-[#00D4FF]/55 p-6 flex flex-col justify-between transition-all hover:-translate-y-1 shadow-[0_12px_32px_rgba(2,8,20,0.5)]"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-6">
-                      <div
-                        className="w-14 h-14 rounded-2xl flex items-center justify-center border shadow-lg"
-                        style={{
-                          backgroundColor: `${step.accent}18`,
-                          borderColor: `${step.accent}55`,
-                        }}
-                      >
-                        <Icon className="w-6 h-6" style={{ color: step.accent }} />
+                <SectionReveal key={step.num} delay={idx * 0.08}>
+                  <article className="h-full rounded-2xl bg-[#13213A] border border-[#1E90FF]/25 hover:border-[#00D4FF]/55 p-6 flex flex-col justify-between gap-6 motion-aqua-hover hover:-translate-y-1">
+                    <div>
+                      <div className="flex items-center justify-between mb-6">
+                        <div className="w-12 h-12 rounded-xl bg-[#0F1A2E] border border-[#1E90FF]/35 flex items-center justify-center">
+                          <Icon
+                            className="w-6 h-6"
+                            style={{ color: step.accent }}
+                            weight="duotone"
+                          />
+                        </div>
+                        <span className="caption-3 font-mono px-3 py-1 rounded-full bg-[#0F1A2E] border border-[#1E90FF]/25 text-slate-300">
+                          STEP {step.num}
+                        </span>
                       </div>
-                      <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-[#0B1220] border border-sky-400/20 text-slate-300">
-                        STEP {step.num}
-                      </span>
+
+                      <h3 className="heading-6 text-white mb-1">{step.title}</h3>
+                      <p className="caption-3 font-mono text-[#00D4FF] mb-3">
+                        {step.subtitle}
+                      </p>
+                      <p className="body-6 text-slate-300">{step.description}</p>
                     </div>
 
-                    <h3 className="text-xl font-bold text-white mb-1">{step.title}</h3>
-                    <p className="text-xs font-mono text-[#00D4FF] mb-3">{step.subtitle}</p>
-                    <p className="text-sm text-slate-300 leading-relaxed">
-                      {step.description}
-                    </p>
-                  </div>
-
-                  {idx < PROCESS_STEPS.length - 1 && (
-                    <div className="hidden lg:flex items-center justify-end mt-5 text-[#00D4FF]/65">
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  )}
-                </motion.div>
+                    {idx < PROCESS_STEPS.length - 1 && (
+                      <div className="hidden lg:flex items-center justify-end text-[#00D4FF]">
+                        <ArrowRight className="w-4 h-4" />
+                      </div>
+                    )}
+                  </article>
+                </SectionReveal>
               );
             })}
           </div>
