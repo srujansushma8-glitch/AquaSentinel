@@ -167,6 +167,17 @@ def get_adapter_snapshot(
     def _to_lat_lng(x: float, y: float) -> tuple[float, float]:
         return round(12.94 + (1000.0 - y) * 0.000055, 5), round(77.58 + x * 0.000055, 5)
 
+    def _norm_ward_id(raw_ward_id: str) -> str:
+        if not raw_ward_id or raw_ward_id == "SYSTEM":
+            return "ward-01"
+        if raw_ward_id.startswith("WARD_"):
+            suffix = raw_ward_id.split("_", 1)[1]
+            if suffix.isdigit():
+                return f"ward-{int(suffix):02d}"
+        return raw_ward_id.lower().replace("_", "-")
+
+    node_type_map = {"junction": "sensor", "tank": "reservoir"}
+
     wards_out = []
     for idx, wd in enumerate(sim.topology.wards, start=1):
         ward_nodes = [n for n in sim.topology.nodes if n.ward_id == wd.ward_id]
@@ -178,7 +189,7 @@ def get_adapter_snapshot(
             c_lat, c_lng = 12.97, 77.61
         wards_out.append(
             {
-                "id": wd.ward_id,
+                "id": _norm_ward_id(wd.ward_id),
                 "code": f"W-0{idx}",
                 "name": wd.name,
                 "population": wd.estimated_population,
@@ -204,13 +215,14 @@ def get_adapter_snapshot(
     nodes_out = []
     for n in sim.topology.nodes:
         lat, lng = _to_lat_lng(n.x, n.y)
-        n_type = "sensor" if n.node_type == "junction" else n.node_type
+        n_type = node_type_map.get(n.node_type, n.node_type)
+        norm_ward = _norm_ward_id(n.ward_id)
         nodes_out.append(
             {
                 "id": n.node_id,
-                "name": f"{n.node_id} ({n.ward_id})",
+                "name": f"{n.node_id} ({norm_ward})",
                 "node_type": n_type,
-                "ward_id": n.ward_id if n.ward_id != "SYSTEM" else "WARD_1",
+                "ward_id": norm_ward,
                 "lat": lat,
                 "lng": lng,
                 "elevation_m": n.elevation_m,
@@ -270,6 +282,7 @@ def get_adapter_snapshot(
     for inc in prio.ranked_incidents:
         alert = alert_map[inc.incident_id]
         started_iso = alert.detected_at_timestamp.replace("Z", ".000Z")
+        norm_ward = _norm_ward_id(inc.ward_id)
         sev = "critical" if inc.impact_context.hospitals_affected > 0 else ("high" if inc.status == "confirmed" else "medium")
         incidents_out.append(
             {
@@ -277,7 +290,7 @@ def get_adapter_snapshot(
                 "external_id": inc.incident_id,
                 "node_id": inc.target_id,
                 "edge_id": inc.pipe_id,
-                "ward_id": inc.ward_id,
+                "ward_id": norm_ward,
                 "title": f"{'Confirmed' if inc.status == 'confirmed' else 'Suspected'} Leak — {inc.target_id} ({inc.pipe_id})",
                 "severity": sev,
                 "status": "active",
@@ -310,10 +323,10 @@ def get_adapter_snapshot(
                 "priority_rank": inc.rank,
                 "scoring_model": "aquasentinel-equity-v1",
                 "equity_breakdown": {
-                    "reliability_score": inc.score_breakdown.R_contribution,
-                    "human_impact_score": inc.score_breakdown.I_contribution,
-                    "water_loss_severity": inc.score_breakdown.W_contribution,
-                    "duration_factor": inc.score_breakdown.D_contribution,
+                    "vulnerable_population_score": inc.score_breakdown.I_contribution,
+                    "critical_facilities_score": inc.score_breakdown.R_contribution,
+                    "water_scarcity_exposure": inc.score_breakdown.D_contribution,
+                    "hydraulic_loss_severity": inc.score_breakdown.W_contribution,
                 },
                 "rationale": inc.priority_explanation,
                 "comparison_methods": [
@@ -328,12 +341,18 @@ def get_adapter_snapshot(
                 "data_source": "srujan_engine",
             }
         )
+        team_id = "team-bravo" if norm_ward == "ward-02" else f"team-{norm_ward}"
+        team_name = (
+            "Crew Bravo (Ward 2)"
+            if norm_ward == "ward-02"
+            else f"{norm_ward} Rapid Response Unit"
+        )
         recommendations_out.append(
             {
                 "id": f"rec-{inc.rank:03d}",
                 "incident_id": inc.incident_id,
-                "team_id": f"team-ward-{inc.ward_id.lower()}",
-                "team_name": f"{inc.ward_id} Rapid Response Unit",
+                "team_id": team_id,
+                "team_name": team_name,
                 "specialty": "critical_feeder_isolation" if inc.impact_context.hospitals_affected else "main_repair",
                 "availability_status": "available",
                 "skill_match_score": 0.95,
