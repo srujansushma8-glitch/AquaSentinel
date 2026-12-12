@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Compass, Drop } from "@phosphor-icons/react";
+import { ArrowLeft, Compass } from "@phosphor-icons/react";
+import { AquaSentinelLogo } from "@/components/ui/AquaSentinelLogo";
 
 export default function NotFoundPage() {
   return (
@@ -10,8 +11,8 @@ export default function NotFoundPage() {
       className="min-h-dvh bg-[#F4F7FA] text-[#06264B] flex items-center justify-center px-6 py-16"
     >
       <div className="max-w-lg w-full rounded-2xl bg-white border border-[#DCE7F4] p-8 text-center space-y-6 shadow-[0_14px_36px_rgba(6,38,75,0.08)]">
-        <div className="w-12 h-12 rounded-xl bg-[#06264B] flex items-center justify-center mx-auto">
-          <Drop className="w-6 h-6 text-[#56B8F5]" weight="fill" />
+        <div className="flex justify-center">
+          <AquaSentinelLogo variant="icon" size="lg" />
         </div>
 
         <div className="space-y-2">

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Drop, GithubLogo } from "@phosphor-icons/react";
+import { ArrowRight, GithubLogo } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { DASHBOARD_ROUTE, GITHUB_URL } from "@/lib/config";
+import { AquaSentinelLogo } from "@/components/ui/AquaSentinelLogo";
 
 export function FinalCtaSection() {
   const { isAuthenticated, user } = useAuth();
@@ -52,13 +53,12 @@ export function FinalCtaSection() {
       {/* Main Footer Bar matching IMAGE 2 */}
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
         <div className="space-y-1.5">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-[#0D2B52] border border-[#389BFF]/40 flex items-center justify-center">
-              <Drop className="w-4 h-4 text-[#38BDF8]" weight="fill" />
-            </span>
-            <span className="text-base font-semibold">
-              Aqua<span className="text-[#389BFF]">Sentinel</span>
-            </span>
+          <Link
+            href="/"
+            aria-label="AquaSentinel Home"
+            className="inline-flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+          >
+            <AquaSentinelLogo variant="full" surface="dark" size="md" />
           </Link>
           <p className="text-xs text-slate-400">
             Smarter Water. Stronger Bengaluru. · Predict. Prioritize. Protect.

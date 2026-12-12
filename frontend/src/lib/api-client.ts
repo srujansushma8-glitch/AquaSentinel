@@ -40,6 +40,7 @@ export class ApiClientError extends Error {
   readonly code: string;
   readonly requestId?: string;
   readonly isNetworkFailure: boolean;
+  readonly isTimeout: boolean;
 
   constructor(
     message: string,
@@ -48,6 +49,7 @@ export class ApiClientError extends Error {
       code?: string;
       requestId?: string;
       isNetworkFailure?: boolean;
+      isTimeout?: boolean;
     } = {}
   ) {
     super(message);
@@ -56,12 +58,18 @@ export class ApiClientError extends Error {
     this.code = options.code ?? "NETWORK_ERROR";
     this.requestId = options.requestId;
     this.isNetworkFailure = options.isNetworkFailure ?? false;
+    this.isTimeout = options.isTimeout ?? false;
   }
 }
 
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+interface RequestOptions extends RequestInit {
+  timeoutMs?: number;
+}
+
+async function requestJson<T>(path: string, init?: RequestOptions): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeoutMs = init?.timeoutMs ?? (path.startsWith("/api/auth/") ? 15000 : 10000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const token = getStoredToken();
 
   try {
@@ -84,15 +92,25 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       } catch {
         parsed = null;
       }
-      throw new ApiClientError(
-        parsed?.error?.message ?? `API responded with status ${response.status}`,
-        {
-          status: response.status,
-          code: parsed?.error?.code ?? "HTTP_ERROR",
-          requestId: parsed?.error?.request_id,
-          isNetworkFailure: false,
-        }
-      );
+      const code = parsed?.error?.code ?? (response.status === 503 ? "BACKEND_UNAVAILABLE" : response.status === 504 ? "GATEWAY_TIMEOUT" : "HTTP_ERROR");
+      const fallbackMessage =
+        response.status === 401
+          ? "Invalid email/employee ID or password."
+          : response.status === 403
+            ? "Access denied or account disabled."
+            : response.status === 503
+              ? "Backend or database service is currently unavailable."
+              : response.status === 504
+                ? "Backend authentication service timed out."
+                : `API responded with status ${response.status}`;
+
+      throw new ApiClientError(parsed?.error?.message ?? fallbackMessage, {
+        status: response.status,
+        code,
+        requestId: parsed?.error?.request_id,
+        isNetworkFailure: response.status === 503 || response.status === 504,
+        isTimeout: response.status === 504 || code === "GATEWAY_TIMEOUT",
+      });
     }
 
     return (await response.json()) as T;
@@ -100,14 +118,15 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     if (err instanceof ApiClientError) {
       throw err;
     }
-    const message =
-      err instanceof Error && err.name === "AbortError"
-        ? "Backend API request timed out."
-        : "Unable to reach AquaSentinel FastAPI backend.";
+    const isTimeout = err instanceof Error && err.name === "AbortError";
+    const message = isTimeout
+      ? "Authentication request timed out. Please verify the FastAPI backend is responsive and try again."
+      : "Backend service is unavailable. Ensure FastAPI is running on port 8000.";
     throw new ApiClientError(message, {
-      status: 0,
-      code: "OFFLINE_OR_UNREACHABLE",
-      isNetworkFailure: true,
+      status: isTimeout ? 408 : 0,
+      code: isTimeout ? "REQUEST_TIMEOUT" : "BACKEND_UNAVAILABLE",
+      isNetworkFailure: !isTimeout,
+      isTimeout,
     });
   } finally {
     clearTimeout(timeout);

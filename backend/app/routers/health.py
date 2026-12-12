@@ -30,7 +30,8 @@ def get_health(
         db_status = "error"
 
     sync_state = get_or_init_sync_state(db)
-    db.commit()
+    if db.new:
+        db.commit()
 
     overall_status = "ok" if db_status == "connected" else "degraded"
     return HealthResponse(

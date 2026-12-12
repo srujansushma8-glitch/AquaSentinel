@@ -33,10 +33,10 @@ export function AboutSection() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/about"
-                className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-[#EDF4FC] border border-[#CBD9EA] px-5 py-2.5 text-sm font-medium text-[#0A2342] shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B75FF]"
+                className="group inline-flex items-center gap-2 rounded-full bg-white hover:bg-[#EDF4FC] active:scale-[0.98] border border-[#CBD9EA] px-5 py-2.5 text-sm font-medium text-[#0A2342] shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B75FF]"
               >
                 <span>Our Mission</span>
-                <ArrowRight className="w-4 h-4 text-[#1B75FF]" />
+                <ArrowRight className="w-4 h-4 text-[#1B75FF] transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
               <span className="text-[11px] font-mono uppercase tracking-wider text-[#526581] bg-[#E8F1FB] border border-[#C9DDF3] rounded-full px-3 py-1">
                 DEMO / SIMULATED

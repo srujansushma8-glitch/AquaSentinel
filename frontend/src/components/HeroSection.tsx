@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "@phosphor-icons/react";
 import { AQUA_EASE } from "@/components/ui/AquaMotion";
+import { HeroLeakOverlay } from "@/components/HeroLeakOverlay";
 
 export function HeroSection() {
   const prefersReducedMotion = useReducedMotion();
@@ -20,6 +21,8 @@ export function HeroSection() {
             alt="Excavated earthen trench exposing a large blue flanged underground municipal water pipe with pressurized water leaking from a damaged joint"
             className="w-full h-full object-cover object-right"
           />
+          {/* Live physics-driven underground leak water stream, droplets, splash, ripples & pipe flow */}
+          <HeroLeakOverlay />
           {/* Smooth left-to-right navy gradient preserving crisp text legibility on left & full pipe visibility on right */}
           <div
             className="absolute inset-0"
@@ -40,32 +43,42 @@ export function HeroSection() {
 
         {/* Left Copy Block matching IMAGE 2 */}
         <div className="relative z-10 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-16 lg:py-20">
-          <motion.div
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: AQUA_EASE }}
-            className="max-w-[560px] space-y-5"
-          >
-            <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-[3.75rem] font-bold leading-[1.06] tracking-tight text-white">
+          <div className="max-w-[560px] space-y-5">
+            <motion.h1
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.58, ease: AQUA_EASE }}
+              className="font-serif-display text-4xl sm:text-5xl lg:text-[3.75rem] font-bold leading-[1.06] tracking-tight text-white"
+            >
               Predict. Prioritize.
               <br />
               <span className="text-[#2C8EFF]">Protect.</span>
-            </h1>
+            </motion.h1>
 
-            <p className="text-base sm:text-lg lg:text-xl leading-relaxed text-slate-200 max-w-[440px]">
+            <motion.p
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.14, ease: AQUA_EASE }}
+              className="text-base sm:text-lg lg:text-xl leading-relaxed text-slate-200 max-w-[440px]"
+            >
               Smart Water Infrastructure Intelligence for a Sustainable Bengaluru
-            </p>
+            </motion.p>
 
-            <div className="pt-2">
+            <motion.div
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.26, ease: AQUA_EASE }}
+              className="pt-2"
+            >
               <a
                 href="#about"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#1B75FF] hover:bg-[#3388FF] active:scale-[0.98] px-6 py-3 text-sm sm:text-base font-medium text-white shadow-[0_8px_24px_rgba(27,117,255,0.38)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                className="group inline-flex items-center gap-2 rounded-lg bg-[#1B75FF] hover:bg-[#3388FF] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] px-6 py-3 text-sm sm:text-base font-medium text-white shadow-[0_8px_24px_rgba(27,117,255,0.38)] hover:shadow-[0_12px_28px_rgba(27,117,255,0.48)] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
               >
                 <span>Learn More</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </a>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </div>
       </div>
     </section>

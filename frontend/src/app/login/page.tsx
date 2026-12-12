@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle,
-  Drop,
   Eye,
   EyeSlash,
   HardHat,
@@ -22,6 +21,7 @@ import {
 import { apiClient, ApiClientError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { AQUA_EASE } from "@/components/ui/AquaMotion";
+import { AquaSentinelLogo } from "@/components/ui/AquaSentinelLogo";
 import type { DemoAccountInfo, RoleName } from "@/types/auth";
 
 const ROLE_ICON: Record<
@@ -111,8 +111,33 @@ function LoginContent() {
     return null;
   };
 
+  const formatAuthError = (err: unknown, fallback: string): string => {
+    if (!(err instanceof ApiClientError)) return fallback;
+    switch (err.code) {
+      case "AUTH_FAILED":
+        return err.message || "Invalid email/employee ID or password.";
+      case "ACCOUNT_DISABLED":
+        return err.message || "This account has been deactivated by a System Administrator.";
+      case "UNAUTHENTICATED":
+        return err.message || "Unauthorized access. Please sign in again.";
+      case "DATABASE_ERROR":
+        return err.message || "Database connection or query failure occurred.";
+      case "REQUEST_TIMEOUT":
+      case "GATEWAY_TIMEOUT":
+        return err.message || "Authentication request timed out. Please retry.";
+      case "BACKEND_UNAVAILABLE":
+      case "OFFLINE_OR_UNREACHABLE":
+        return err.message || "Backend service is unavailable. Ensure FastAPI is running on port 8000.";
+      case "VALIDATION_ERROR":
+        return "Check your email/employee ID and password format and try again.";
+      default:
+        return err.message || fallback;
+    }
+  };
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || demoLoadingRole !== null) return;
     setError(null);
     setNotice(null);
 
@@ -134,9 +159,10 @@ function LoginContent() {
       router.push(target);
     } catch (err) {
       setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Sign in failed. Verify your credentials and backend connection."
+        formatAuthError(
+          err,
+          "Sign in failed. Verify your credentials and backend connection."
+        )
       );
     } finally {
       setSubmitting(false);
@@ -144,6 +170,7 @@ function LoginContent() {
   };
 
   const handleDemoSignIn = async (role: RoleName) => {
+    if (submitting || demoLoadingRole !== null) return;
     setError(null);
     setNotice(null);
     setDemoLoadingRole(role);
@@ -154,9 +181,10 @@ function LoginContent() {
       router.push(target);
     } catch (err) {
       setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Simulated demo sign in failed. Check FastAPI on port 8000."
+        formatAuthError(
+          err,
+          "Simulated demo sign in failed. Check FastAPI on port 8000."
+        )
       );
     } finally {
       setDemoLoadingRole(null);
@@ -228,14 +256,10 @@ function LoginContent() {
         <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#56B8F5]"
+            aria-label="AquaSentinel Home"
+            className="inline-flex items-center rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#56B8F5]"
           >
-            <span className="w-8 h-8 rounded-lg bg-[#06264B] border border-[#56B8F5]/40 flex items-center justify-center">
-              <Drop className="w-5 h-5 text-[#56B8F5]" weight="fill" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-white">
-              Aqua<span className="text-[#56B8F5]">Sentinel</span>
-            </span>
+            <AquaSentinelLogo variant="full" surface="dark" size="md" priority />
           </Link>
 
           <Link
@@ -642,7 +666,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh bg-[#F4F7FA] p-8 flex items-center justify-center">
+        <div className="min-h-dvh bg-[#F4F7FA] p-8 flex flex-col items-center justify-center gap-6">
+          <AquaSentinelLogo variant="full" surface="light" size="md" priority />
           <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="h-96 rounded-2xl bg-[#06264B] animate-pulse" />
             <div className="h-96 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />

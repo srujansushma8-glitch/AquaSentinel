@@ -103,6 +103,21 @@ def _create_session_for_user(
     )
 
 
+def _issue_verified_session(
+    db: Session,
+    user: User,
+    remember_me: bool,
+    settings: Settings,
+) -> AuthSessionResponse:
+    if not user.is_active:
+        raise AppError(
+            status_code=403,
+            code="ACCOUNT_DISABLED",
+            message="This account has been deactivated by a System Administrator.",
+        )
+    return _create_session_for_user(db, user, remember_me=remember_me, settings=settings)
+
+
 def authenticate_user(
     db: Session,
     identifier: str,
@@ -117,13 +132,7 @@ def authenticate_user(
             code="AUTH_FAILED",
             message="Invalid email/employee ID or password.",
         )
-    if not user.is_active:
-        raise AppError(
-            status_code=403,
-            code="ACCOUNT_DISABLED",
-            message="This account has been deactivated by a System Administrator.",
-        )
-    return _create_session_for_user(db, user, remember_me=remember_me, settings=settings)
+    return _issue_verified_session(db, user, remember_me=remember_me, settings=settings)
 
 
 def authenticate_demo_role(
@@ -138,7 +147,7 @@ def authenticate_demo_role(
             message="Simulated demo sign-in is disabled in production mode.",
         )
     user = db.scalar(
-        select(User).where(User.role == role, User.is_demo.is_(True), User.is_active.is_(True))
+        select(User).where(User.role == role, User.is_demo.is_(True))
     )
     if user is None:
         raise AppError(
@@ -146,7 +155,7 @@ def authenticate_demo_role(
             code="NOT_FOUND",
             message=f"Simulated demo account for role '{role}' not found.",
         )
-    return _create_session_for_user(db, user, remember_me=False, settings=settings)
+    return _issue_verified_session(db, user, remember_me=False, settings=settings)
 
 
 def get_demo_accounts(db: Session, settings: Settings) -> DemoAccountsResponse:
@@ -211,8 +220,9 @@ def resolve_session_user(db: Session, raw_token: str) -> User:
             message="Authenticated user account is unavailable or disabled.",
         )
 
-    session.last_seen_at = now
-    db.commit()
+    if session.last_seen_at is None or (now - session.last_seen_at).total_seconds() >= 60:
+        session.last_seen_at = now
+        db.commit()
     return user
 
 

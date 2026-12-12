@@ -8,7 +8,6 @@ import {
   Bell,
   CloudSlash,
   Database,
-  Drop,
   GearSix,
   List,
   MagnifyingGlass,
@@ -22,6 +21,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
 import { formatShortTime } from "@/lib/formatters";
+import { AquaSentinelLogo } from "@/components/ui/AquaSentinelLogo";
 
 interface SystemStatusBarProps {
   onOpenMobileMenu: () => void;
@@ -148,22 +148,22 @@ export function SystemStatusBar({ onOpenMobileMenu }: SystemStatusBarProps) {
             <List className="h-5 w-5" />
           </button>
 
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#06264B] text-[#56B8F5] shadow-sm">
-              <Drop className="h-5 w-5" weight="fill" />
-            </span>
-            <div className="hidden sm:block">
-              <div className="flex items-center gap-2">
-                <span className="text-base font-semibold text-[#06264B] tracking-tight">
-                  Aqua<span className="text-[#1675D1]">Sentinel</span>
-                </span>
-                <span className="rounded-full border border-[#B8D4EE] bg-[#EAF4FC] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#1675D1]">
-                  DEMO / SIMULATED
-                </span>
-              </div>
-              <p className="text-[11px] text-[#627D98]">
-                Water Infrastructure Intelligence Console
-              </p>
+          <Link
+            href="/"
+            aria-label="AquaSentinel Home"
+            className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1675D1]"
+          >
+            <AquaSentinelLogo
+              variant="icon"
+              size="sm"
+              priority
+              className="sm:hidden"
+            />
+            <div className="hidden sm:flex items-center gap-2.5">
+              <AquaSentinelLogo variant="full" surface="light" size="sm" priority />
+              <span className="rounded-full border border-[#B8D4EE] bg-[#EAF4FC] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[#1675D1]">
+                DEMO / SIMULATED
+              </span>
             </div>
           </Link>
         </div>

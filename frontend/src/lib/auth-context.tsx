@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const demoLogin = useCallback(async (role: RoleName): Promise<string> => {
     setSuppressNextRedirect(false);
     const res = await apiClient.demoLogin(role);
-    setStoredToken(res.access_token, true);
+    setStoredToken(res.access_token, false);
     setUser(res.user);
     return res.redirect_to;
   }, []);

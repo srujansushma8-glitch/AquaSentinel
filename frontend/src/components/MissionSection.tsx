@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Compass, Drop, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowRight, Compass, ShieldCheck } from "@phosphor-icons/react";
 import { SectionReveal } from "@/components/ui/AquaMotion";
+import { AquaSentinelLogo } from "@/components/ui/AquaSentinelLogo";
 
 const INFRASTRUCTURE_PILLARS = [
   {
@@ -63,7 +64,7 @@ export function MissionSection() {
                   <ShieldCheck className="w-4 h-4" weight="duotone" />
                   <span>DEMO / SIMULATED PLATFORM</span>
                 </span>
-                <Drop className="w-4 h-4 text-[#00D4FF]" weight="fill" />
+                <AquaSentinelLogo variant="icon" size="xs" />
               </div>
               <p className="caption-4 text-slate-300">
                 All network models, wards, and telemetry streams in this prototype

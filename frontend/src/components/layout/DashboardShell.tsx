@@ -19,6 +19,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { SystemStatusBar } from "@/components/layout/SystemStatusBar";
+import { AquaSentinelLogo } from "@/components/ui/AquaSentinelLogo";
 import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
 import { formatShortTime } from "@/lib/formatters";
@@ -152,10 +153,13 @@ export function DashboardShell({ children }: DashboardShellProps) {
           />
           <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col justify-between gap-6 border-r border-white/10 bg-[#031A35] text-white p-5 overflow-y-auto">
             <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono uppercase tracking-widest text-[#56B8F5]">
-                  Operations Menu
-                </span>
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <div className="flex items-center gap-2.5">
+                  <AquaSentinelLogo variant="icon" size="sm" />
+                  <span className="text-xs font-mono uppercase tracking-widest text-[#56B8F5]">
+                    Operations Menu
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
@@ -195,13 +199,16 @@ export function DashboardShell({ children }: DashboardShellProps) {
         {/* Desktop Persistent Deep Navy Sidebar */}
         <aside className="hidden lg:block">
           <div className="sticky top-20 flex flex-col gap-5 rounded-2xl bg-[#06264B] text-white border border-[#031A35] p-4 shadow-[0_14px_36px_rgba(3,26,53,0.16)]">
-            <div className="px-1 pb-2 border-b border-white/10">
-              <p className="text-[11px] font-mono uppercase tracking-wider text-[#56B8F5]">
-                Operations Navigation
-              </p>
-              <p className="text-[11px] text-slate-300 mt-0.5">
-                DEMO / SIMULATED · Bengaluru Twin
-              </p>
+            <div className="px-1 pb-3 border-b border-white/10 flex items-center gap-2.5">
+              <AquaSentinelLogo variant="icon" size="sm" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-[#56B8F5]">
+                  Operations Navigation
+                </p>
+                <p className="text-[11px] text-slate-300 mt-0.5 truncate">
+                  DEMO / SIMULATED · Bengaluru Twin
+                </p>
+              </div>
             </div>
 
             {navContent}

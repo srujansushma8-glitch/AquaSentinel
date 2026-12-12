@@ -21,8 +21,14 @@ export const metadata: Metadata = {
   description:
     "Software simulated water infrastructure intelligence platform combining WNTR hydraulic modeling, explainable leak detection, equity weighted repair prioritization, and offline synchronization.",
   icons: {
-    icon: "/icon.svg",
+    icon: [
+      { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
   },
+  manifest: "/manifest.webmanifest",
   openGraph: {
     title: "AquaSentinel · Water Infrastructure Intelligence Platform",
     description:

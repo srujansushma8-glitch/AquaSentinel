@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  Drop,
   ShieldCheck,
   SignIn,
   SignOut,
@@ -14,6 +13,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { DASHBOARD_ROUTE } from "@/lib/config";
 import { AQUA_EASE } from "@/components/ui/AquaMotion";
+import { AquaSentinelLogo } from "@/components/ui/AquaSentinelLogo";
 
 const NAV_LINKS = [
   { label: "Home", href: "/", anchor: "#hero", id: "hero" },
@@ -94,15 +94,10 @@ export function Navbar() {
           {/* Left: Brand Logo */}
           <Link
             href="/"
-            className="flex items-center gap-2.5 shrink-0 rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            className="flex items-center shrink-0 rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
             aria-label="AquaSentinel Home"
           >
-            <span className="w-8 h-8 rounded-lg bg-[#0D2B52] border border-[#389BFF]/40 flex items-center justify-center shadow-[0_0_16px_rgba(30,144,255,0.28)]">
-              <Drop className="w-5 h-5 text-[#38BDF8]" weight="fill" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-white">
-              Aqua<span className="text-[#389BFF]">Sentinel</span>
-            </span>
+            <AquaSentinelLogo variant="full" surface="dark" size="md" priority />
           </Link>
 
           {/* Center: Navigation Links matching IMAGE 2 */}

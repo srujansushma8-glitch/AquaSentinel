@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ClockCountdown,
@@ -9,7 +10,7 @@ import {
   ShieldCheck,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
-import { SectionReveal } from "@/components/ui/AquaMotion";
+import { AQUA_EASE, SectionReveal } from "@/components/ui/AquaMotion";
 
 const IMPACT_ITEMS = [
   {
@@ -40,6 +41,7 @@ const IMPACT_ITEMS = [
 
 export function ImpactSection() {
   const { isAuthenticated } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
   const impactHref = isAuthenticated
     ? "/impact"
     : `/login?next=${encodeURIComponent("/impact")}`;
@@ -95,22 +97,27 @@ export function ImpactSection() {
               <div className="pt-1">
                 <Link
                   href={impactHref}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#1B75FF] hover:bg-[#3388FF] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors"
+                  className="group inline-flex items-center gap-2 rounded-full bg-[#1B75FF] hover:bg-[#3388FF] active:scale-[0.98] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all duration-200"
                 >
                   <span>Learn More</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>
 
             {/* 4 Glass Cards matching IMAGE 2 */}
             <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-              {IMPACT_ITEMS.map((item) => {
+              {IMPACT_ITEMS.map((item, idx) => {
                 const Icon = item.icon;
                 return (
-                  <article
+                  <motion.article
                     key={item.title}
-                    className="rounded-2xl bg-white/90 backdrop-blur-md border border-[#D4E3F4] p-4 flex flex-col items-center text-center justify-center gap-3 shadow-[0_10px_28px_rgba(10,35,66,0.08)] min-h-[152px]"
+                    initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45, delay: idx * 0.08, ease: AQUA_EASE }}
+                    whileHover={prefersReducedMotion ? undefined : { y: -3 }}
+                    className="rounded-2xl bg-white/90 backdrop-blur-md border border-[#D4E3F4] p-4 flex flex-col items-center text-center justify-center gap-3 shadow-[0_10px_28px_rgba(10,35,66,0.08)] min-h-[152px] transition-shadow duration-200 hover:shadow-[0_14px_32px_rgba(10,35,66,0.12)]"
                   >
                     <div
                       className="w-11 h-11 rounded-full flex items-center justify-center"
@@ -125,7 +132,7 @@ export function ImpactSection() {
                     <h3 className="text-xs sm:text-[13px] font-semibold leading-snug text-[#0A2342]">
                       {item.title}
                     </h3>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>

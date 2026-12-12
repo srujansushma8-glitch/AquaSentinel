@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ChartLineUp,
@@ -10,7 +11,7 @@ import {
   Target,
   Wrench,
 } from "@phosphor-icons/react";
-import { SectionReveal } from "@/components/ui/AquaMotion";
+import { AQUA_EASE, SectionReveal } from "@/components/ui/AquaMotion";
 
 const SOLUTIONS = [
   {
@@ -52,6 +53,7 @@ const SOLUTIONS = [
 
 export function FeaturesSection() {
   const [selectedId, setSelectedId] = useState<string>("leak-detection");
+  const prefersReducedMotion = useReducedMotion();
   const active = SOLUTIONS.find((s) => s.id === selectedId) ?? SOLUTIONS[0];
 
   return (
@@ -75,25 +77,30 @@ export function FeaturesSection() {
 
               {/* Right 5-Item Horizontal Feature Strip matching IMAGE 2 */}
               <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-white/15">
-                {SOLUTIONS.map((item) => {
+                {SOLUTIONS.map((item, idx) => {
                   const Icon = item.icon;
                   const isActive = item.id === active.id;
                   return (
-                    <button
+                    <motion.button
                       key={item.id}
                       type="button"
                       onClick={() => setSelectedId(item.id)}
-                      className={`px-3 py-4 sm:py-3 flex flex-col items-center text-center gap-3 transition-colors rounded-xl sm:rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
+                      initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.42, delay: idx * 0.06, ease: AQUA_EASE }}
+                      whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+                      className={`group px-3 py-4 sm:py-3 flex flex-col items-center text-center gap-3 transition-colors rounded-xl sm:rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] ${
                         isActive ? "bg-white/10" : "hover:bg-white/5"
                       }`}
                     >
-                      <div className="w-11 h-11 rounded-full border border-white/20 bg-[#0D2B52] flex items-center justify-center">
+                      <div className="w-11 h-11 rounded-full border border-white/20 bg-[#0D2B52] flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-0.5">
                         <Icon className="w-5 h-5 text-[#60A5FA]" weight="duotone" />
                       </div>
                       <span className="text-xs sm:text-[13px] font-medium leading-snug text-slate-100">
                         {item.title}
                       </span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -101,10 +108,16 @@ export function FeaturesSection() {
 
             {/* Concise Interactive Detail Strip */}
             <div className="mt-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <p className="text-xs sm:text-sm text-slate-300">
+              <motion.p
+                key={active.id}
+                initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: AQUA_EASE }}
+                className="text-xs sm:text-sm text-slate-300"
+              >
                 <span className="font-semibold text-[#60A5FA]">{active.title}:</span>{" "}
                 {active.detail}
-              </p>
+              </motion.p>
               <Link
                 href="/features"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#60A5FA] hover:text-white shrink-0"

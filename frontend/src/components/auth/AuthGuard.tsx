@@ -5,12 +5,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Lock, ShieldWarning } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
+import { AquaSentinelLogo } from "@/components/ui/AquaSentinelLogo";
 import type { RoleName } from "@/types/auth";
 
 function AuthSkeletonFallback() {
   return (
     <div className="min-h-dvh bg-[#F4F7FA] text-[#06264B] p-6 space-y-6">
-      <div className="h-16 rounded-2xl bg-white border border-[#DCE7F4] animate-pulse" />
+      <div className="h-16 rounded-2xl bg-white border border-[#DCE7F4] px-6 flex items-center gap-3">
+        <AquaSentinelLogo variant="icon" size="sm" priority />
+        <span className="h-3 w-40 rounded-full bg-[#EAF4FC] animate-pulse" />
+      </div>
       <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-3 h-80 rounded-2xl bg-[#06264B] animate-pulse" />
         <div className="lg:col-span-9 space-y-4">

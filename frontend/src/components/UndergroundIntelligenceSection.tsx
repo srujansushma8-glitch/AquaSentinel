@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Warning } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { SectionReveal } from "@/components/ui/AquaMotion";
@@ -61,6 +62,7 @@ const NETWORK_NODES: NetworkNode[] = [
 export function UndergroundIntelligenceSection() {
   const { isAuthenticated } = useAuth();
   const [selectedId, setSelectedId] = useState<string>("N02");
+  const prefersReducedMotion = useReducedMotion();
   const active = NETWORK_NODES.find((n) => n.id === selectedId) ?? NETWORK_NODES[1];
 
   const exploreHref = isAuthenticated
@@ -162,7 +164,7 @@ export function UndergroundIntelligenceSection() {
                   ))}
 
                   {/* Clickable Risk Nodes */}
-                  {NETWORK_NODES.map((node) => {
+                  {NETWORK_NODES.map((node, idx) => {
                     const selected = node.id === active.id;
                     const color = nodeColor(node.status);
                     return (
@@ -171,6 +173,28 @@ export function UndergroundIntelligenceSection() {
                         onClick={() => setSelectedId(node.id)}
                         className="cursor-pointer"
                       >
+                        {!prefersReducedMotion && (
+                          <motion.circle
+                            cx={node.x}
+                            cy={node.y}
+                            r={10}
+                            fill="none"
+                            stroke={color}
+                            strokeWidth={node.status === "critical" ? 1.8 : 1.2}
+                            style={{ transformOrigin: `${node.x}px ${node.y}px` }}
+                            initial={{ scale: 0.9, opacity: 0.65 }}
+                            animate={{
+                              scale: [0.9, selected ? 2.5 : 2.0],
+                              opacity: [0.65, 0],
+                            }}
+                            transition={{
+                              duration: node.status === "critical" ? 1.8 : 2.6,
+                              repeat: Infinity,
+                              delay: idx * 0.45,
+                              ease: "easeOut",
+                            }}
+                          />
+                        )}
                         <circle
                           cx={node.x}
                           cy={node.y}
