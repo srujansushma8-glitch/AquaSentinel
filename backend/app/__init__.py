@@ -1,0 +1,1 @@
+"""AquaSentinel FastAPI backend package."""
