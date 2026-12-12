@@ -84,7 +84,7 @@ export function UserManagementPanel() {
         <div>
           <h2 id="users-admin-heading" className="text-base font-semibold tracking-tight flex items-center gap-2">
             <Shield className="w-4 h-4 text-[#00D4FF]" />
-            8 · System Administrator — User &amp; Role Management
+            9 · System Administrator — User &amp; Role Management
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
             Provision municipal operator accounts and manage role/ward access scopes (Admin Only)
@@ -113,6 +113,9 @@ export function UserManagementPanel() {
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 rounded-2xl bg-[#08101E] border border-sky-400/20 p-4 text-xs"
         >
           <input
+            id="provision-employee-id"
+            name="employeeId"
+            aria-label="Employee ID"
             required
             placeholder="Employee ID (e.g. AS-WRD-003)"
             value={empId}
@@ -120,21 +123,32 @@ export function UserManagementPanel() {
             className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
           />
           <input
+            id="provision-email"
+            name="email"
+            aria-label="Email address"
             required
             type="email"
+            autoComplete="email"
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
           />
           <input
+            id="provision-full-name"
+            name="fullName"
+            aria-label="Full Name"
             required
+            autoComplete="name"
             placeholder="Full Name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
           />
           <select
+            id="provision-role"
+            name="role"
+            aria-label="Account Role"
             value={role}
             onChange={(e) => setRole(e.target.value as RoleName)}
             className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white"
@@ -145,6 +159,9 @@ export function UserManagementPanel() {
             <option value="system_admin">System Administrator</option>
           </select>
           <input
+            id="provision-ward-id"
+            name="wardId"
+            aria-label="Assigned Ward ID"
             placeholder="Assigned Ward ID (e.g. ward-01)"
             value={wardId}
             onChange={(e) => setWardId(e.target.value)}
@@ -152,8 +169,12 @@ export function UserManagementPanel() {
             className="rounded-lg bg-[#0B1220] border border-sky-400/20 px-3 py-2 text-white disabled:opacity-40"
           />
           <input
+            id="provision-password"
+            name="password"
+            aria-label="Initial Password"
             required
             type="password"
+            autoComplete="new-password"
             minLength={8}
             placeholder="Initial Password (min 8 chars)"
             value={password}
@@ -162,6 +183,9 @@ export function UserManagementPanel() {
           />
           {role === "field_crew" && (
             <input
+              id="provision-team-id"
+              name="teamId"
+              aria-label="Assigned Team ID"
               placeholder="Assigned Team ID (e.g. team-alpha)"
               value={teamId}
               onChange={(e) => setTeamId(e.target.value)}

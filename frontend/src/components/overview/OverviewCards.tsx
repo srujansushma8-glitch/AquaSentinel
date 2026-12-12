@@ -17,6 +17,9 @@ export function OverviewCards() {
   const incidents = bundle?.incidents;
   const waterLoss = bundle?.analytics.water_loss_metrics;
   const isOnline = connectivityState === "online";
+  const openIncidentsCount = incidents
+    ? incidents.incidents.filter((inc) => inc.status !== "resolved").length
+    : 0;
 
   const cards = [
     {
@@ -31,9 +34,9 @@ export function OverviewCards() {
     },
     {
       label: "Active Suspected Leaks",
-      value: incidents ? String(incidents.count) : "—",
+      value: incidents ? String(openIncidentsCount) : "—",
       sub: summary
-        ? `${summary.suspected_leak_nodes} nodes showing pressure/flow anomaly`
+        ? `${summary.suspected_leak_nodes} sensor(s) reporting anomaly`
         : "Evaluating network...",
       icon: Drop,
       accent: "var(--status-warning)",

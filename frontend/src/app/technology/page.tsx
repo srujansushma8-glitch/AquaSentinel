@@ -19,7 +19,7 @@ const SYSTEM_LAYERS = [
     layer: "Layer 03 · Interactive Client",
     stack: "Next.js 16 · React 19 · Google Maps · Recharts · IndexedDB",
     details:
-      "Presents dark dark navy telemetry UI, Google Maps plus Leaflet fallback topology, offline outbox replay, and role tailored workspaces.",
+      "Presents dark navy telemetry UI, Google Maps plus Leaflet fallback topology, offline outbox replay, and role tailored workspaces.",
   },
 ];
 

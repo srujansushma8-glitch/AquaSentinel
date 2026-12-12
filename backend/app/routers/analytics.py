@@ -23,9 +23,9 @@ def get_analytics(
     settings: Settings = Depends(get_settings),
 ) -> AnalyticsResponse:
     """Return aggregated telemetry time-series, benchmarks, and water-loss KPIs scoped by role."""
-    res = compute_analytics(db, settings.data_source, window=window)
-    if current_user.role == "ward_engineer" and current_user.assigned_ward_id:
-        res.ward_breakdowns = [
-            wb for wb in res.ward_breakdowns if wb.ward_id == current_user.assigned_ward_id
-        ]
-    return res
+    scoped_ward_id = (
+        current_user.assigned_ward_id
+        if current_user.role == "ward_engineer" and current_user.assigned_ward_id
+        else None
+    )
+    return compute_analytics(db, settings.data_source, window=window, ward_id=scoped_ward_id)

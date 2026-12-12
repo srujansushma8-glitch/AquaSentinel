@@ -26,7 +26,12 @@ WINDOW_HOURS = {
 }
 
 
-def compute_analytics(db: Session, data_source: str, window: str = "24h") -> AnalyticsResponse:
+def compute_analytics(
+    db: Session,
+    data_source: str,
+    window: str = "24h",
+    ward_id: str | None = None,
+) -> AnalyticsResponse:
     """Aggregate live SQLite telemetry and incident metrics for the requested time window."""
     if window not in WINDOW_HOURS:
         raise AppError(
@@ -39,11 +44,15 @@ def compute_analytics(db: Session, data_source: str, window: str = "24h") -> Ana
     now = utc_now()
     cutoff = now - timedelta(hours=WINDOW_HOURS[window])
 
-    readings = db.scalars(
+    readings_stmt = (
         select(SensorReading)
+        .join(PipelineNode, SensorReading.node_id == PipelineNode.id)
         .where(SensorReading.observed_at >= cutoff)
         .order_by(SensorReading.observed_at.asc(), SensorReading.sequence_no.asc())
-    ).all()
+    )
+    if ward_id:
+        readings_stmt = readings_stmt.where(PipelineNode.ward_id == ward_id)
+    readings = db.scalars(readings_stmt).all()
 
     buckets: dict[str, list[SensorReading]] = defaultdict(list)
     bucket_time = {}
@@ -67,9 +76,10 @@ def compute_analytics(db: Session, data_source: str, window: str = "24h") -> Ana
             )
         )
 
-    incidents = db.scalars(
-        select(Incident).options(joinedload(Incident.ward))
-    ).all()
+    incidents_stmt = select(Incident).options(joinedload(Incident.ward))
+    if ward_id:
+        incidents_stmt = incidents_stmt.where(Incident.ward_id == ward_id)
+    incidents = db.scalars(incidents_stmt).all()
 
     ward_buckets: dict[str, dict[str, float | int]] = {}
     for inc in incidents:
@@ -97,7 +107,10 @@ def compute_analytics(db: Session, data_source: str, window: str = "24h") -> Ana
         )
     ]
 
-    nodes = db.scalars(select(PipelineNode)).all()
+    nodes_stmt = select(PipelineNode)
+    if ward_id:
+        nodes_stmt = nodes_stmt.where(PipelineNode.ward_id == ward_id)
+    nodes = db.scalars(nodes_stmt).all()
     total_nodes = len(nodes)
     online_nodes = sum(1 for n in nodes if n.sensor_status == "online")
     sensor_uptime_pct = round((online_nodes / total_nodes) * 100, 1) if total_nodes else 0.0

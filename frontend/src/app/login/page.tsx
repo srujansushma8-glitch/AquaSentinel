@@ -36,7 +36,7 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
   const prefersReducedMotion = useReducedMotion();
-  const { user, isAuthenticated, login, demoLogin } = useAuth();
+  const { user, isAuthenticated, login, demoLogin, clearLogoutRedirect } = useAuth();
 
   const [mode, setMode] = useState<"login" | "forgot" | "reset">("login");
   const [identifier, setIdentifier] = useState("");
@@ -54,6 +54,10 @@ function LoginContent() {
 
   const [demoAccounts, setDemoAccounts] = useState<DemoAccountInfo[]>([]);
   const [demoNotice, setDemoNotice] = useState<string>("");
+
+  useEffect(() => {
+    clearLogoutRedirect();
+  }, [clearLogoutRedirect]);
 
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -367,6 +371,7 @@ function LoginContent() {
                   </label>
                   <input
                     id="login-identifier"
+                    name="identifier"
                     type="text"
                     required
                     autoComplete="username"
@@ -387,6 +392,7 @@ function LoginContent() {
                   <div className="relative">
                     <input
                       id="login-password"
+                      name="password"
                       type={showPassword ? "text" : "password"}
                       required
                       autoComplete="current-password"
@@ -456,8 +462,10 @@ function LoginContent() {
                   </label>
                   <input
                     id="forgot-identifier"
+                    name="forgotIdentifier"
                     type="text"
                     required
+                    autoComplete="username"
                     value={forgotIdentifier}
                     onChange={(e) => setForgotIdentifier(e.target.value)}
                     placeholder="e.g. AS-WRD-002"
@@ -478,6 +486,7 @@ function LoginContent() {
                   type="button"
                   onClick={() => {
                     setError(null);
+                    setNotice(null);
                     setMode("login");
                   }}
                   className="w-full caption-2 text-slate-300 hover:text-white pt-1"
@@ -490,12 +499,15 @@ function LoginContent() {
             {mode === "reset" && (
               <form onSubmit={handleResetSubmit} noValidate className="space-y-4">
                 <div className="space-y-2">
-                  <label className="block title-5 text-slate-200">
+                  <label htmlFor="reset-token" className="block title-5 text-slate-200">
                     Reset Token (Simulated Demo Token)
                   </label>
                   <input
+                    id="reset-token"
+                    name="resetToken"
                     type="text"
                     required
+                    autoComplete="one-time-code"
                     value={resetToken}
                     onChange={(e) => setResetToken(e.target.value)}
                     className="w-full rounded-xl bg-[#09101D] border border-[#1E90FF]/30 px-4 py-3 caption-4 font-mono text-[#00D4FF]"
@@ -503,13 +515,16 @@ function LoginContent() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block title-5 text-slate-200">
+                  <label htmlFor="reset-new-password" className="block title-5 text-slate-200">
                     New Password (minimum 8 characters)
                   </label>
                   <input
+                    id="reset-new-password"
+                    name="newPassword"
                     type="password"
                     required
                     minLength={8}
+                    autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter strong new password"
@@ -527,7 +542,11 @@ function LoginContent() {
 
                 <button
                   type="button"
-                  onClick={() => setMode("login")}
+                  onClick={() => {
+                    setError(null);
+                    setNotice(null);
+                    setMode("login");
+                  }}
                   className="w-full caption-2 text-slate-300 hover:text-white pt-1"
                 >
                   Back to sign in

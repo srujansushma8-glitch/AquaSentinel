@@ -23,8 +23,10 @@ function DashboardContent() {
   const { loading, bundle } = useSync();
 
   const showAll = activeTab === "all";
-  const canViewPriorities = hasPermission("priorities:read");
-  const canViewAnalytics = hasPermission("analytics:read");
+  const canViewPriorities =
+    hasPermission("impact:read_all") || hasPermission("impact:read_assigned_ward");
+  const canViewAnalytics =
+    hasPermission("impact:read_all") || hasPermission("impact:read_assigned_ward");
   const isSystemAdmin = user?.role === "system_admin";
 
   return (
@@ -66,11 +68,11 @@ function DashboardContent() {
             <AnalyticsCharts />
           )}
 
+          {(showAll || activeTab === "system") && <SystemStatusPanel />}
+
           {isSystemAdmin && (showAll || activeTab === "users") && (
             <UserManagementPanel />
           )}
-
-          {(showAll || activeTab === "system") && <SystemStatusPanel />}
         </div>
       )}
 

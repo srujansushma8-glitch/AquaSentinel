@@ -220,8 +220,15 @@ export function DashboardShell({
               className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F5A524]/45 bg-[#2D2212] px-4 py-3 caption-2 text-amber-200"
             >
               <span>
-                Offline Resilience Mode: Viewing cached IndexedDB telemetry from{" "}
-                <strong>{formatShortTime(cachedAt)}</strong>.
+                Offline Resilience Mode: Viewing cached IndexedDB telemetry{" "}
+                {cachedAt ? (
+                  <>
+                    from <strong>{formatShortTime(cachedAt)}</strong>
+                  </>
+                ) : (
+                  "(local buffer active)"
+                )}
+                .
               </span>
               <span className="font-mono caption-4">
                 Queued: {totalPendingEvents}

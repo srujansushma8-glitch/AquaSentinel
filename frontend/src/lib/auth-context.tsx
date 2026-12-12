@@ -9,6 +9,8 @@ interface AuthContextValue {
   user: UserProfile | null;
   loading: boolean;
   isAuthenticated: boolean;
+  suppressNextRedirect: boolean;
+  clearLogoutRedirect: () => void;
   login: (identifier: string, password: string, rememberMe: boolean) => Promise<string>;
   demoLogin: (role: RoleName) => Promise<string>;
   logout: () => Promise<void>;
@@ -30,6 +32,11 @@ const ROUTE_ALLOWED_ROLES: Record<string, RoleName[]> = {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [suppressNextRedirect, setSuppressNextRedirect] = useState<boolean>(false);
+
+  const clearLogoutRedirect = useCallback(() => {
+    setSuppressNextRedirect(false);
+  }, []);
 
   const refreshUser = useCallback(async () => {
     const token = getStoredToken();
@@ -55,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(
     async (identifier: string, password: string, rememberMe: boolean): Promise<string> => {
+      setSuppressNextRedirect(false);
       const res = await apiClient.login({
         identifier,
         password,
@@ -68,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const demoLogin = useCallback(async (role: RoleName): Promise<string> => {
+    setSuppressNextRedirect(false);
     const res = await apiClient.demoLogin(role);
     setStoredToken(res.access_token, false);
     setUser(res.user);
@@ -75,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    setSuppressNextRedirect(true);
     try {
       await apiClient.logout();
     } catch {
@@ -108,6 +118,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       loading,
       isAuthenticated: Boolean(user),
+      suppressNextRedirect,
+      clearLogoutRedirect,
       login,
       demoLogin,
       logout,
@@ -115,7 +127,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       hasPermission,
       canAccessRoute,
     }),
-    [user, loading, login, demoLogin, logout, refreshUser, hasPermission, canAccessRoute]
+    [
+      user,
+      loading,
+      suppressNextRedirect,
+      clearLogoutRedirect,
+      login,
+      demoLogin,
+      logout,
+      refreshUser,
+      hasPermission,
+      canAccessRoute,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

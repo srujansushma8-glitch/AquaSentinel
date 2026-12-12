@@ -11,7 +11,7 @@ import {
   Pulse,
   Warning,
 } from "@phosphor-icons/react";
-import { API_BASE_URL, DASHBOARD_ROUTE } from "@/lib/config";
+import { DASHBOARD_ROUTE, fetchPipelineDemoPayload } from "@/lib/config";
 import { SectionReveal } from "@/components/ui/AquaMotion";
 
 interface PreviewIncident {
@@ -56,30 +56,30 @@ export function DashboardPreviewSection() {
   const [totalLossLps, setTotalLossLps] = useState(89.5);
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
-    fetch(`${API_BASE_URL}/pipeline/demo?seed=42&node_count=45`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!active || !data?.prioritization?.ranked_incidents) return;
-        const ranked: PreviewIncident[] =
-          data.prioritization.ranked_incidents.slice(0, 3);
-        if (ranked.length > 0) {
-          setQueue(ranked);
-          setTotalLossLps(
-            Number(
-              ranked
-                .reduce((acc, item) => acc + (item.estimated_loss_lps || 0), 0)
-                .toFixed(1)
-            )
-          );
-        }
-        if (data?.metadata?.node_count) setNodeCount(data.metadata.node_count);
-      })
-      .catch(() => {
-        // Keep simulated deterministic queue
-      });
+    void fetchPipelineDemoPayload<{
+      prioritization?: { ranked_incidents?: PreviewIncident[] };
+      metadata?: { node_count?: number };
+    }>(controller.signal).then((data) => {
+      if (!active || !data?.prioritization?.ranked_incidents) return;
+      const ranked: PreviewIncident[] =
+        data.prioritization.ranked_incidents.slice(0, 3);
+      if (ranked.length > 0) {
+        setQueue(ranked);
+        setTotalLossLps(
+          Number(
+            ranked
+              .reduce((acc, item) => acc + (item.estimated_loss_lps || 0), 0)
+              .toFixed(1)
+          )
+        );
+      }
+      if (data?.metadata?.node_count) setNodeCount(data.metadata.node_count);
+    });
     return () => {
       active = false;
+      controller.abort();
     };
   }, []);
 

@@ -169,14 +169,7 @@
 }
 
 .aqua-section-isolated {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 100% auto 420px;
-}
-
-@supports not (content-visibility: auto) {
-  .aqua-section-isolated {
-    contain: layout style paint;
-  }
+  contain: layout style;
 }
 
 /* Container-Query Responsive Tables */
@@ -253,6 +246,10 @@
 .leaflet-container {
   background: var(--bg-inset) !important;
   font-family: var(--font-sans), system-ui, sans-serif !important;
+}
+
+.aqua-leaflet-dark-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%) saturate(85%);
 }
 
 .leaflet-popup-content-wrapper,

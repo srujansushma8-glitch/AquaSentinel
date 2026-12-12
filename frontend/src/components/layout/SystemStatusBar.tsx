@@ -40,11 +40,11 @@ export function SystemStatusBar({ onOpenMobileMenu }: SystemStatusBarProps) {
 
   const handleLogout = async () => {
     await logout();
-    router.push("/login");
+    router.replace("/login");
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1E90FF]/20 bg-[#0F1A2E] px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-[#1E90FF]/20 bg-[#0F1A2E] px-4 py-3 sm:px-6">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button

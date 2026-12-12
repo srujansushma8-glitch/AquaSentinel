@@ -119,7 +119,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         incidents,
         priorities,
         recommendations,
-        analytics,
+        analyticsOrNull,
         syncDiagnostics,
       ] = await Promise.all([
         apiClient.getHealth(),
@@ -136,27 +136,31 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
               priorities: [],
             }),
         apiClient.getRecommendations(),
-        canSeeImpact
-          ? apiClient.getAnalytics(win)
-          : Promise.resolve({
-              data_source: "rbac_scoped",
-              window: win,
-              generated_at: new Date().toISOString(),
-              flow_pressure_series: [],
-              ward_breakdowns: [],
-              incident_trends: [],
-              benchmarks: [],
-              water_loss_metrics: {
-                total_estimated_loss_lph: 0,
-                projected_daily_loss_liters: 0,
-                critical_incidents_loss_lph: 0,
-                top_loss_ward: user?.assigned_ward_id ?? "ward-02",
-                critical_share_pct: 0,
-                potential_savings_lph: 0,
-              },
-            }),
+        canSeeImpact ? apiClient.getAnalytics(win) : Promise.resolve(null),
         apiClient.getSyncDiagnostics(),
       ]);
+
+      const crewLossLph = incidents.total_estimated_loss_lph;
+      const crewTopWard =
+        incidents.incidents[0]?.ward_name ?? user?.assigned_ward_id ?? "Assigned Ward";
+      const analytics: AnalyticsResponse = analyticsOrNull ?? {
+        data_source: "rbac_scoped",
+        window: win,
+        generated_at: new Date().toISOString(),
+        flow_pressure_series: [],
+        incident_trends: [],
+        benchmarks: [],
+        water_loss_metrics: {
+          total_estimated_loss_lph: crewLossLph,
+          projected_daily_loss_liters: Math.round(crewLossLph * 24),
+          top_loss_ward: crewTopWard,
+          critical_share_pct:
+            incidents.count > 0
+              ? Math.round((incidents.critical_count / incidents.count) * 1000) / 10
+              : 0,
+          potential_savings_lph: Math.round(crewLossLph * 0.85),
+        },
+      };
 
       return {
         health,

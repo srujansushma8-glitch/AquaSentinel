@@ -13,7 +13,7 @@ import {
   Warning,
   Wrench,
 } from "@phosphor-icons/react";
-import { API_BASE_URL, DASHBOARD_ROUTE } from "@/lib/config";
+import { DASHBOARD_ROUTE, fetchPipelineDemoPayload } from "@/lib/config";
 import { AQUA_EASE } from "@/components/ui/AquaMotion";
 
 const PILLARS_BAR = [
@@ -75,22 +75,21 @@ export function HeroSection() {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
-    fetch(`${API_BASE_URL}/pipeline/demo?seed=42&node_count=45`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data?.prioritization?.ranked_incidents?.length) return;
-        const top = data.prioritization.ranked_incidents[0];
-        if (top?.priority_score) setLiveScore(Math.round(top.priority_score));
-        if (top?.ward_id) {
-          setLiveWard(`${top.ward_id.replace("_", " ")} · Simulated`);
-        }
-      })
-      .catch(() => {
-        // Keep simulated fallback telemetry gracefully
-      });
+    void fetchPipelineDemoPayload<{
+      prioritization?: { ranked_incidents?: Array<{ priority_score?: number; ward_id?: string }> };
+    }>(controller.signal).then((data) => {
+      if (!active || !data?.prioritization?.ranked_incidents?.length) return;
+      const top = data.prioritization.ranked_incidents[0];
+      if (top?.priority_score) setLiveScore(Math.round(top.priority_score));
+      if (top?.ward_id) {
+        setLiveWard(`${top.ward_id.replace("_", " ")} · Simulated`);
+      }
+    });
     return () => {
       active = false;
+      controller.abort();
     };
   }, []);
 

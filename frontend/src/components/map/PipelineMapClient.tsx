@@ -57,7 +57,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
   const googleMapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
   const googleMapsMapId = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID ?? "DEMO_MAP_ID";
   const [mapMode, setMapMode] = useState<"google" | "auto" | "offline_grid">(
-    googleMapsApiKey ? "google" : "google"
+    googleMapsApiKey ? "google" : "offline_grid"
   );
   const [tileFailed, setTileFailed] = useState<boolean>(false);
   const [ackFeedback, setAckFeedback] = useState<string | null>(null);
@@ -125,7 +125,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="map-heading" className="text-base font-semibold tracking-tight">
-            3 · Interactive Pipeline &amp; Ward Intelligence Map
+            2 · Interactive Pipeline &amp; Ward Intelligence Map
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
             Virtual pipeline topology, ward boundaries, suspected leak highlights, and node inspection
@@ -134,6 +134,8 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
 
         <div className="flex flex-wrap items-center gap-2">
           <select
+            id="map-ward-filter"
+            name="wardFilter"
             aria-label="Filter map by ward"
             value={wardFilter}
             onChange={(e) => setWardFilter(e.target.value)}
@@ -181,11 +183,15 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
 
           <button
             type="button"
-            onClick={() =>
-              setMapMode((m) =>
-                m === "google" ? "auto" : m === "auto" ? "offline_grid" : "google"
-              )
-            }
+            onClick={() => {
+              setTileFailed(false);
+              setMapMode((m) => {
+                if (googleMapsApiKey) {
+                  return m === "google" ? "auto" : m === "auto" ? "offline_grid" : "google";
+                }
+                return m === "offline_grid" ? "auto" : "offline_grid";
+              });
+            }}
             className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium"
             style={{
               backgroundColor: useOfflineGrid
@@ -200,7 +206,11 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                   ? "var(--accent-sky)"
                   : "var(--text-secondary)",
             }}
-            title="Switch between Google Maps, Dark Leaflet Tiles, and Offline Vector Canvas"
+            title={
+              googleMapsApiKey
+                ? "Switch between Google Maps, Dark Leaflet Tiles, and Offline Vector Canvas"
+                : "Switch between Offline Vector Canvas and Dark Leaflet Map"
+            }
           >
             {useOfflineGrid ? (
               <WifiOff className="h-3.5 w-3.5" />
@@ -221,7 +231,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
         {/* Leaflet Canvas */}
         <div
-          className="relative h-[430px] overflow-hidden rounded-xl border sm:h-[480px]"
+          className="relative isolate z-0 h-[430px] overflow-hidden rounded-xl border sm:h-[480px]"
           style={{
             borderColor: "var(--border-strong)",
             backgroundColor: "var(--bg-inset)",
@@ -260,8 +270,9 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
 
             {!useOfflineGrid && (
               <TileLayer
-                attribution='&copy; <a href="https://carto.com/">CARTO</a>'
-                url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                className="aqua-leaflet-dark-tiles"
                 eventHandlers={{
                   tileerror: () => setTileFailed(true),
                 }}

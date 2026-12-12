@@ -81,7 +81,7 @@ export function Navbar() {
   const handleLogout = async () => {
     await logout();
     setMobileOpen(false);
-    router.push("/login");
+    router.replace("/login");
   };
 
   return (

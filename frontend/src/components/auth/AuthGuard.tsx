@@ -36,16 +36,20 @@ function AuthGuardInner({
   allowedRoles?: RoleName[];
   children: React.ReactNode;
 }) {
-  const { user, loading, isAuthenticated } = useAuth();
+  const { user, loading, isAuthenticated, suppressNextRedirect } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
+      if (suppressNextRedirect) {
+        router.replace("/login");
+        return;
+      }
       const next = encodeURIComponent(pathname || "/dashboard");
       router.replace(`/login?next=${next}`);
     }
-  }, [isAuthenticated, loading, pathname, router]);
+  }, [isAuthenticated, loading, pathname, router, suppressNextRedirect]);
 
   if (loading || !isAuthenticated) {
     return <AuthSkeletonFallback />;

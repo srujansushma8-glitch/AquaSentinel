@@ -22,15 +22,17 @@ export function LiveMonitoringPanel() {
   }, [readings, selectedWard, abnormalOnly]);
 
   const filteredNodes = useMemo(() => {
-    return nodes.filter((n) => (selectedWard === "all" ? true : n.ward_id === selectedWard));
-  }, [nodes, selectedWard]);
+    return nodes
+      .filter((n) => (selectedWard === "all" ? true : n.ward_id === selectedWard))
+      .filter((n) => (abnormalOnly ? Boolean(n.latest_reading?.is_abnormal) : true));
+  }, [nodes, selectedWard, abnormalOnly]);
 
   return (
     <section aria-labelledby="monitoring-heading" className="aqua-card aqua-section-isolated p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="monitoring-heading" className="text-base font-semibold tracking-tight">
-            2 · Live Sensor Monitoring
+            3 · Live Sensor Monitoring
           </h2>
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
             Chronological flow rate (L/s), pressure (bar), sensor connectivity, and abnormal flags
@@ -43,6 +45,7 @@ export function LiveMonitoringPanel() {
           </label>
           <select
             id="monitoring-ward-filter"
+            name="monitoringWardFilter"
             value={selectedWard}
             onChange={(e) => setSelectedWard(e.target.value)}
             className="rounded-lg border px-3 py-1.5 text-xs font-medium"

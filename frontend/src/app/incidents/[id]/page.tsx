@@ -107,10 +107,15 @@ function IncidentDossierContent() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          {hasPermission("repairs:approve") && (
+          {(hasPermission("incidents:approve") || hasPermission("repairs:manage_all")) && (
             <button
               type="button"
-              disabled={actionBusy || !detail}
+              disabled={
+                actionBusy ||
+                !detail ||
+                detail.incident.status === "investigating" ||
+                detail.incident.status === "resolved"
+              }
               onClick={() => void handleApprove()}
               className="rounded-xl bg-[#1E90FF] hover:bg-[#339CFF] px-4 py-2 button-sm text-white disabled:opacity-50"
             >
@@ -121,7 +126,12 @@ function IncidentDossierContent() {
             <>
               <button
                 type="button"
-                disabled={actionBusy || !detail}
+                disabled={
+                  actionBusy ||
+                  !detail ||
+                  detail.incident.status === "investigating" ||
+                  detail.incident.status === "resolved"
+                }
                 onClick={() => void handleStatusUpdate("in_progress")}
                 className="rounded-xl bg-[#2D2212] border border-[#F5A524] px-4 py-2 button-sm text-[#F5A524] disabled:opacity-50"
               >
@@ -129,7 +139,7 @@ function IncidentDossierContent() {
               </button>
               <button
                 type="button"
-                disabled={actionBusy || !detail}
+                disabled={actionBusy || !detail || detail.incident.status === "resolved"}
                 onClick={() => void handleStatusUpdate("resolved")}
                 className="rounded-xl bg-[#112A27] border border-[#22C55E] px-4 py-2 button-sm text-[#22C55E] disabled:opacity-50"
               >
@@ -198,8 +208,8 @@ function IncidentDossierContent() {
                 <div className="flex items-center gap-2 caption-2 text-slate-300">
                   <MapPin className="w-4 h-4 text-[#00D4FF]" />
                   <span>
-                    Coordinates: {detail.node.lat.toFixed(5)}, {detail.node.lng.toFixed(5)} · Pipe Material:{" "}
-                    {detail.node.elevation_m}m elevation
+                    Coordinates: {detail.node.lat.toFixed(5)}, {detail.node.lng.toFixed(5)} · Elevation:{" "}
+                    {detail.node.elevation_m} m
                   </span>
                 </div>
                 <Link

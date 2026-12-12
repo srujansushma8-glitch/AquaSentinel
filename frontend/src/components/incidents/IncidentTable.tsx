@@ -53,6 +53,8 @@ export function IncidentTable({ onInspectIncident }: IncidentTableProps) {
               style={{ color: "var(--text-muted)" }}
             />
             <input
+              id="incident-search"
+              name="incidentSearch"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -68,6 +70,8 @@ export function IncidentTable({ onInspectIncident }: IncidentTableProps) {
           </div>
 
           <select
+            id="incident-severity-filter"
+            name="severityFilter"
             aria-label="Filter by severity"
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
@@ -86,6 +90,8 @@ export function IncidentTable({ onInspectIncident }: IncidentTableProps) {
           </select>
 
           <select
+            id="incident-status-filter"
+            name="statusFilter"
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}

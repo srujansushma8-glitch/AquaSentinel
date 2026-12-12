@@ -23,7 +23,15 @@ export function RecommendationsPanel() {
   const [actionErr, setActionErr] = useState<string | null>(null);
   const data = bundle?.recommendations;
   const items = useMemo(() => data?.recommendations ?? [], [data]);
-  const canApprove = hasPermission("repairs:approve");
+  const incidentStatusById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const inc of bundle?.incidents.incidents ?? []) {
+      map.set(inc.id, inc.status);
+    }
+    return map;
+  }, [bundle]);
+  const canApprove =
+    hasPermission("incidents:approve") || hasPermission("repairs:manage_all");
   const canUpdateStatus = hasPermission("repairs:update_status");
 
   const handleApprove = async (incidentId: string) => {
@@ -209,19 +217,31 @@ export function RecommendationsPanel() {
                 {canApprove && (
                   <button
                     type="button"
-                    disabled={busyId === rec.incident_id}
+                    disabled={
+                      busyId === rec.incident_id ||
+                      incidentStatusById.get(rec.incident_id) === "investigating" ||
+                      incidentStatusById.get(rec.incident_id) === "resolved"
+                    }
                     onClick={() => void handleApprove(rec.incident_id)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E90FF]/45 bg-[#1E90FF]/15 px-2.5 py-1 text-xs font-semibold text-[#00D4FF] hover:bg-[#1E90FF]/25 disabled:opacity-50"
                   >
                     <CheckCircle className="h-3.5 w-3.5" />
-                    <span>Approve Dispatch</span>
+                    <span>
+                      {incidentStatusById.get(rec.incident_id) === "investigating"
+                        ? "Dispatch Approved"
+                        : "Approve Dispatch"}
+                    </span>
                   </button>
                 )}
                 {canUpdateStatus && (
                   <>
                     <button
                       type="button"
-                      disabled={busyId === rec.incident_id}
+                      disabled={
+                        busyId === rec.incident_id ||
+                        incidentStatusById.get(rec.incident_id) === "investigating" ||
+                        incidentStatusById.get(rec.incident_id) === "resolved"
+                      }
                       onClick={() => void handleRepairStatus(rec.incident_id, "in_progress")}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
                     >
@@ -230,7 +250,10 @@ export function RecommendationsPanel() {
                     </button>
                     <button
                       type="button"
-                      disabled={busyId === rec.incident_id}
+                      disabled={
+                        busyId === rec.incident_id ||
+                        incidentStatusById.get(rec.incident_id) === "resolved"
+                      }
                       onClick={() => void handleRepairStatus(rec.incident_id, "resolved")}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50"
                     >

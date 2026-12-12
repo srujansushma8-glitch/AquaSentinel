@@ -189,9 +189,12 @@ function FieldConsoleContent() {
                         return (
                           <label
                             key={step}
+                            htmlFor={`checklist-${inc.id}-${sIdx}`}
                             className="flex items-start gap-3 cursor-pointer caption-2 text-slate-300"
                           >
                             <input
+                              id={`checklist-${inc.id}-${sIdx}`}
+                              name={`checklist-${inc.id}-${sIdx}`}
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleStep(inc.id, sIdx)}
@@ -231,21 +234,27 @@ function FieldConsoleContent() {
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      disabled={busyId === inc.id}
+                      disabled={
+                        busyId === inc.id ||
+                        inc.status === "investigating" ||
+                        inc.status === "resolved"
+                      }
                       onClick={() => void updateStatus(inc.id, "in_progress")}
                       className="inline-flex items-center gap-1 rounded-xl bg-[#2D2212] border border-[#F5A524] px-3 py-2 button-xsm text-[#F5A524] disabled:opacity-50"
                     >
                       <Wrench className="w-3.5 h-3.5" />
-                      <span>Start Repair</span>
+                      <span>
+                        {inc.status === "investigating" ? "Repair Active" : "Start Repair"}
+                      </span>
                     </button>
                     <button
                       type="button"
-                      disabled={busyId === inc.id}
+                      disabled={busyId === inc.id || inc.status === "resolved"}
                       onClick={() => void updateStatus(inc.id, "resolved")}
                       className="inline-flex items-center gap-1 rounded-xl bg-[#112A27] border border-[#22C55E] px-3 py-2 button-xsm text-[#22C55E] disabled:opacity-50"
                     >
                       <CheckCircle className="w-3.5 h-3.5" />
-                      <span>Mark Resolved</span>
+                      <span>{inc.status === "resolved" ? "Resolved" : "Mark Resolved"}</span>
                     </button>
                   </div>
                 </div>
