@@ -1,11 +1,111 @@
-# AquaSentinel
+# AquaSentinel — Water Infrastructure Intelligence Platform
 
-Software-based municipal water infrastructure intelligence platform.
+Software-based municipal water infrastructure monitoring, suspected leak detection, human-impact prioritization, advisory repair planning, and offline-first synchronization platform.
 
-## Workspace Layout
+> **Branch:** `feature/suchin-backend-dashboard`  
+> **Ownership:** Suchin Gowda (FastAPI backend, SQLite WAL persistence, offline-first synchronization, Next.js dashboard, interactive Leaflet pipeline map, and Srujan integration contract).
 
-- `backend/` — FastAPI REST API, SQLite (WAL) persistence, offline-first sync engine, and Srujan integration adapter (`Suchin Gowda`).
-- `frontend/` — Next.js, TypeScript, Tailwind CSS, Leaflet interactive pipeline map, Recharts analytics, and browser offline cache/sync manager (`Suchin Gowda`).
-- `docs/` — Integration contract, API specifications, and synchronization architecture (`docs/integration-contract.md`).
+---
 
-> **Note:** Srujan's simulation engine and landing page directories remain separate and unmodified when merged into the repository. Setup and verification instructions will be finalized in Phase 5.
+## Architecture & Directory Layout
+
+```text
+aquasentinel/
+├── backend/                     # FastAPI REST API + SQLite WAL + Offline Sync Engine
+│   ├── app/
+│   │   ├── adapters/            # SimulationAdapter boundary (mock_adapter.py -> srujan_adapter.py)
+│   │   ├── core/                # Settings & unified error envelope middleware
+│   │   ├── db/                  # SQLite WAL engine + ORM tables (telemetry, incidents, priorities, sync)
+│   │   ├── routers/             # All /api/* endpoints + Swagger (/docs) & OpenAPI (/openapi.json)
+│   │   ├── schemas/             # Strict Pydantic v2 contracts with UTC ISO-8601 validation
+│   │   └── services/            # Sync engine, topology, telemetry, incidents, analytics, seed
+│   └── tests/                   # Automated pytest suite
+├── frontend/                    # Next.js 16 + TypeScript + Tailwind v4 Dashboard
+│   └── src/
+│       ├── app/                 # App Router shell & layout
+│       ├── components/          # 8 dashboard modules (Overview, Monitoring, Map, Incidents, Priority, Repairs, Analytics, System)
+│       ├── lib/                 # Typed API client, IndexedDB offline store, auto-reconnect SyncManager
+│       ├── styles/tokens.css    # Centralized deep-navy/cyan theme tokens for 1:1 landing page alignment
+│       └── types/api.ts         # TypeScript contract mirrors
+└── docs/
+    └── integration-contract.md  # Coordinated JSON schemas, timestamps, and error format for Srujan
+```
+
+---
+
+## Key Features Implemented
+
+### 1. FastAPI Backend & APIs
+- `GET /api/health` — API health, SQLite WAL status, active data adapter (`mock_adapter` vs `srujan_engine`), connectivity mode, and pending sync queue count.
+- `GET /api/wards` — Municipal ward demographics, vulnerability index, critical facility counts, and GeoJSON boundaries.
+- `GET /api/sensors` — Pipeline nodes, pipe connections, node sensor status, and latest telemetry snapshot.
+- `GET /api/readings` — Chronological flow (`L/s`) and pressure (`bar`) readings ordered `(observed_at DESC, sequence_no DESC)`, with ward and abnormal-only filters.
+- `GET /api/incidents` & `GET /api/incidents/{id}` — Suspected leak incidents joined with ward metadata, duration, priority score, timeline history, and advisory crew matches.
+- `GET /api/priorities` — Equity-based priority rankings, component breakdowns, rationale, and strategy comparisons consumed verbatim from Srujan's documented schema (no conflicting backend scoring formulas).
+- `GET /api/recommendations` — Advisory-only repair-team matches (`advisory_only: true`, skill match, availability, distance, ETA).
+- `GET /api/analytics` — Time-series flow/pressure trends, ward severity breakdowns, benchmark comparisons, and estimated water-loss metrics across `6h`, `24h`, and `7d`.
+- `POST /api/sync` & `GET /api/sync/status` — Idempotent offline-first push/pull/replay reconciliation.
+
+Interactive API documentation is served automatically at `http://127.0.0.1:8000/docs` (Swagger UI) and `http://127.0.0.1:8000/redoc`.
+
+### 2. SQLite & Dual-Layer Offline-First Synchronization
+- **SQLite WAL Mode + Foreign Keys:** Configured in [database.py](backend/app/db/database.py).
+- **Duplicate Event Prevention:** `sync_inbox_dedup` enforces unique `event_id` and `idempotency_key` with payload hash verification (`IDEMPOTENCY_CONFLICT` detection on tampered keys).
+- **Timestamp-Based Ordering:** All events enforce UTC ISO-8601 (`Z`) timestamps and `sequence_no` tie-breakers; stale replay events cannot overwrite newer `last_seen_at` node markers.
+- **SQLite Outbox + Browser IndexedDB Buffer:** Events received during `simulated_offline` mode buffer in `sync_outbox`; client actions while disconnected buffer in browser IndexedDB (`aquasentinel_offline_v1`) and flush automatically via `POST /api/sync` when connectivity returns.
+
+### 3. AquaSentinel Intelligence Dashboard
+- **Visual System:** Deep navy (`#050b18`), dark blue surfaces (`#0b1730`), cyan (`#00d4ff`) and electric-blue (`#2563eb`) tokens centralized in `frontend/src/styles/tokens.css` for 1:1 alignment with Srujan's landing page.
+- **All 8 Modules:** Overview KPIs, Live Monitoring stream, Interactive Leaflet Pipeline Map (with offline vector grid fallback), Incident Management + modal dossier, Equity Priority Analysis, Advisory Repair Recommendations, Recharts Analytics, and System Status diagnostics.
+
+---
+
+## Local Setup & Run Instructions
+
+### Prerequisites
+- Python **3.11 – 3.13** (`py -3.13` recommended on Windows for prebuilt wheels)
+- Node.js **20+** & `npm`
+
+### 1. Start the FastAPI Backend (`http://127.0.0.1:8000`)
+
+```powershell
+cd backend
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+### 2. Run Backend Tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+### 3. Start the Next.js Dashboard (`http://localhost:3000`)
+
+> On Windows PowerShell if `npm.ps1` is blocked by execution policy, use `npm.cmd` and `npx.cmd`.
+
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Open `http://localhost:3000` in your browser. Optional frontend env override (`frontend/.env.local`):
+```env
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+```
+
+---
+
+## Integrating Srujan's Simulation & Intelligence Engine
+
+See [docs/integration-contract.md](docs/integration-contract.md) for full JSON schemas.
+
+- **Temporary Mock Mode:** By default, `AQUASENTINEL_DATA_SOURCE=mock_adapter` populates deterministic baseline data tagged `data_source: "mock_adapter"` (clearly displayed in the dashboard header).
+- **Live Integration Options:**
+  1. **Push Mode:** Srujan's simulation posts telemetry, incident updates, and priority outputs directly to `POST /api/sync`.
+  2. **Pull Mode:** Set `AQUASENTINEL_DATA_SOURCE=srujan_engine` and `AQUASENTINEL_SRUJAN_ENGINE_URL=http://127.0.0.1:<port>` in `backend/.env`.
+- **Visual Theme Alignment:** Update CSS custom properties in `frontend/src/styles/tokens.css` to match Srujan's landing page exact hex/font tokens without touching component code.
