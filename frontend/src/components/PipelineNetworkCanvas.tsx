@@ -251,11 +251,12 @@ export function PipelineNetworkCanvas() {
                   <motion.circle
                     cx={pt.x}
                     cy={pt.y}
-                    r={10}
+                    r={12}
                     fill="none"
                     stroke={nodeColor}
                     strokeWidth={1.6}
-                    animate={{ r: [9, 22], opacity: [0.85, 0] }}
+                    initial={{ scale: 0.8, opacity: 0.85 }}
+                    animate={{ scale: [0.8, 1.85], opacity: [0.85, 0] }}
                     transition={{
                       duration: pt.status === "confirmed" ? 1.8 : 2.6,
                       repeat: Infinity,

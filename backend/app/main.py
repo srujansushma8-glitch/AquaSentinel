@@ -20,6 +20,7 @@ from app.db.database import (
 )
 from app.routers import (
     analytics,
+    auth,
     health,
     incidents,
     priorities,
@@ -91,6 +92,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
 
     for router_module in (
         health,
+        auth,
         wards,
         sensors,
         incidents,

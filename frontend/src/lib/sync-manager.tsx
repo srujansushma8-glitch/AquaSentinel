@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { apiClient, ApiClientError } from "@/lib/api-client";
+import { useAuth } from "@/lib/auth-context";
 import {
   enqueueOfflineEvent,
   listQueuedOfflineEvents,
@@ -82,6 +83,8 @@ function toSyncPayload(queued: QueuedSyncEvent[]): SyncEventIn[] {
 }
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, user, loading: authLoading } = useAuth();
+  const snapshotKey = user ? `${SNAPSHOT_KEY}_${user.id}` : SNAPSHOT_KEY;
   const [bundle, setBundle] = useState<DashboardBundle | null>(null);
   const [analyticsWindow, setAnalyticsWindowState] = useState<"6h" | "24h" | "7d">("24h");
   const [browserOnline, setBrowserOnline] = useState<boolean>(true);
@@ -107,6 +110,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
 
   const fetchLiveBundle = useCallback(
     async (win: "6h" | "24h" | "7d"): Promise<DashboardBundle> => {
+      const canSeeImpact = user?.role !== "field_crew";
       const [
         health,
         wards,
@@ -123,9 +127,34 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         apiClient.getSensors(),
         apiClient.getReadings({ limit: 120 }),
         apiClient.getIncidents(),
-        apiClient.getPriorities(),
+        canSeeImpact
+          ? apiClient.getPriorities()
+          : Promise.resolve({
+              data_source: "rbac_scoped",
+              scoring_model: "restricted",
+              count: 0,
+              priorities: [],
+            }),
         apiClient.getRecommendations(),
-        apiClient.getAnalytics(win),
+        canSeeImpact
+          ? apiClient.getAnalytics(win)
+          : Promise.resolve({
+              data_source: "rbac_scoped",
+              window: win,
+              generated_at: new Date().toISOString(),
+              flow_pressure_series: [],
+              ward_breakdowns: [],
+              incident_trends: [],
+              benchmarks: [],
+              water_loss_metrics: {
+                total_estimated_loss_lph: 0,
+                projected_daily_loss_liters: 0,
+                critical_incidents_loss_lph: 0,
+                top_loss_ward: user?.assigned_ward_id ?? "ward-02",
+                critical_share_pct: 0,
+                potential_savings_lph: 0,
+              },
+            }),
         apiClient.getSyncDiagnostics(),
       ]);
 
@@ -141,15 +170,20 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         syncDiagnostics,
       };
     },
-    []
+    [user?.assigned_ward_id, user?.role]
   );
 
   const refreshAll = useCallback(
     async (overrideWindow?: "6h" | "24h" | "7d") => {
+      if (!isAuthenticated) {
+        setBundle(null);
+        setLoading(false);
+        return;
+      }
       const targetWindow = overrideWindow ?? analyticsWindow;
 
       if (demoOfflineOverride || (typeof navigator !== "undefined" && !navigator.onLine)) {
-        const cached = await loadSnapshot<DashboardBundle>(SNAPSHOT_KEY);
+        const cached = await loadSnapshot<DashboardBundle>(snapshotKey);
         if (cached) {
           setBundle(cached.data);
           setCachedAt(cached.cachedAt);
@@ -171,13 +205,13 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
           setLastSyncAt(live.health.last_sync_at);
           cursorRef.current = live.health.last_sync_at;
         }
-        await saveSnapshot(SNAPSHOT_KEY, live);
+        await saveSnapshot(snapshotKey, live);
       } catch (err) {
         const isNet = err instanceof ApiClientError && err.isNetworkFailure;
         if (isNet) {
           setBackendReachable(false);
         }
-        const cached = await loadSnapshot<DashboardBundle>(SNAPSHOT_KEY);
+        const cached = await loadSnapshot<DashboardBundle>(snapshotKey);
         if (cached) {
           setBundle(cached.data);
           setCachedAt(cached.cachedAt);
@@ -199,7 +233,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         setLoading(false);
       }
     },
-    [analyticsWindow, demoOfflineOverride, fetchLiveBundle, reloadBrowserQueue]
+    [analyticsWindow, demoOfflineOverride, fetchLiveBundle, isAuthenticated, reloadBrowserQueue, snapshotKey]
   );
 
   const syncNow = useCallback(async (): Promise<SyncResponse | null> => {
@@ -295,13 +329,13 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       setErrorMessage(null);
       const live = await fetchLiveBundle(analyticsWindow);
       setBundle(live);
-      await saveSnapshot(SNAPSHOT_KEY, live);
+      await saveSnapshot(snapshotKey, live);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Reconnect sync failed.");
     } finally {
       setSyncing(false);
     }
-  }, [analyticsWindow, demoOfflineOverride, fetchLiveBundle, reloadBrowserQueue]);
+  }, [analyticsWindow, demoOfflineOverride, fetchLiveBundle, reloadBrowserQueue, snapshotKey]);
 
   const dispatchSyncEvent = useCallback(
     async (event: SyncEventIn, label: string) => {
@@ -379,11 +413,11 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           incidents: { ...prev.incidents, incidents: updatedIncidents },
         };
-        void saveSnapshot(SNAPSHOT_KEY, nextBundle);
+        void saveSnapshot(snapshotKey, nextBundle);
         return nextBundle;
       });
     },
-    [dispatchSyncEvent]
+    [dispatchSyncEvent, snapshotKey]
   );
 
   const queueDemoReadingBurst = useCallback(async () => {
@@ -433,13 +467,24 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshAll, syncNow, demoOfflineOverride, backendReachable, browserQueue.length]);
 
-  // Initial load + browser online/offline listeners + auto-reconnect probe
+  // Initial load + reload when authenticated user changes
   useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) {
+      setBundle(null);
+      setErrorMessage(null);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     void refreshRef.current();
+  }, [authLoading, isAuthenticated, user?.id]);
 
+  // Browser online/offline listeners + auto-reconnect probe
+  useEffect(() => {
     const handleOnline = () => {
       setBrowserOnline(true);
-      if (!stateRef.current.demoOfflineOverride) {
+      if (!stateRef.current.demoOfflineOverride && isAuthenticated) {
         void syncNowRef.current();
       }
     };
@@ -452,6 +497,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("offline", handleOffline);
 
     const interval = setInterval(() => {
+      if (!isAuthenticated) return;
       const { demoOfflineOverride: isDemoOffline, backendReachable: reachable, pendingCount } =
         stateRef.current;
       if (isDemoOffline || (typeof navigator !== "undefined" && !navigator.onLine)) {
@@ -467,7 +513,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("offline", handleOffline);
       clearInterval(interval);
     };
-  }, []);
+  }, [isAuthenticated]);
 
   const connectivityState: ConnectivityState = useMemo(() => {
     if (!browserOnline) return "browser_offline";

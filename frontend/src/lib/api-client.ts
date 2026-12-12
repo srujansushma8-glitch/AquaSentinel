@@ -1,3 +1,4 @@
+import { getStoredToken } from "@/lib/auth-storage";
 import type {
   AnalyticsResponse,
   ErrorEnvelope,
@@ -13,6 +14,14 @@ import type {
   SyncResponse,
   WardsResponse,
 } from "@/types/api";
+import type {
+  AuthSessionResponse,
+  DemoAccountsResponse,
+  ForgotPasswordResponse,
+  RoleName,
+  UserProfile,
+  UsersListResponse,
+} from "@/types/auth";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
@@ -43,13 +52,16 @@ export class ApiClientError extends Error {
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4500);
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  const token = getStoredToken();
 
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       ...init,
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init?.headers ?? {}),
       },
       signal: controller.signal,
@@ -95,6 +107,60 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const apiClient = {
   baseUrl: API_BASE,
+
+  // Auth & RBAC endpoints
+  login: (body: { identifier: string; password: string; remember_me: boolean }) =>
+    requestJson<AuthSessionResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  demoLogin: (role: RoleName) =>
+    requestJson<AuthSessionResponse>("/api/auth/demo-login", {
+      method: "POST",
+      body: JSON.stringify({ role }),
+    }),
+  getDemoAccounts: () => requestJson<DemoAccountsResponse>("/api/auth/demo-accounts"),
+  logout: () => requestJson<{ message: string }>("/api/auth/logout", { method: "POST" }),
+  me: () => requestJson<UserProfile>("/api/auth/me"),
+  forgotPassword: (identifier: string) =>
+    requestJson<ForgotPasswordResponse>("/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ identifier }),
+    }),
+  resetPassword: (token: string, newPassword: string) =>
+    requestJson<{ message: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password: newPassword }),
+    }),
+  listUsers: () => requestJson<UsersListResponse>("/api/auth/users"),
+  createUser: (body: {
+    employee_id: string;
+    email: string;
+    full_name: string;
+    role: RoleName;
+    password: string;
+    assigned_ward_id?: string | null;
+    assigned_team_id?: string | null;
+  }) =>
+    requestJson<UserProfile>("/api/auth/users", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateUser: (
+    userId: string,
+    body: {
+      role?: RoleName;
+      assigned_ward_id?: string | null;
+      assigned_team_id?: string | null;
+      is_active?: boolean;
+    }
+  ) =>
+    requestJson<UserProfile>(`/api/auth/users/${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  // Operational endpoints
   getHealth: () => requestJson<HealthResponse>("/api/health"),
   getWards: () => requestJson<WardsResponse>("/api/wards"),
   getSensors: (params?: { ward_id?: string; status?: string }) => {
@@ -128,6 +194,18 @@ export const apiClient = {
   },
   getIncidentDetail: (id: string) =>
     requestJson<IncidentDetailResponse>(`/api/incidents/${encodeURIComponent(id)}`),
+  approveIncident: (id: string) =>
+    requestJson<IncidentDetailResponse>(`/api/incidents/${encodeURIComponent(id)}/approve`, {
+      method: "POST",
+    }),
+  updateRepairStatus: (id: string, status: string, notes: string) =>
+    requestJson<IncidentDetailResponse>(
+      `/api/incidents/${encodeURIComponent(id)}/repair-status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status, notes }),
+      }
+    ),
   getPriorities: () => requestJson<PrioritiesResponse>("/api/priorities"),
   getRecommendations: (incidentId?: string) => {
     const suffix = incidentId ? `?incident_id=${encodeURIComponent(incidentId)}` : "";

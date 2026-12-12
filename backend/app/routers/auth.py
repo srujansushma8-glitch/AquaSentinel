@@ -1,0 +1,182 @@
+"""Authentication, session lifecycle, demo sign-in, and admin user-management endpoints."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Request, Response
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings, get_settings
+from app.core.deps import extract_session_token, get_current_user, require_roles
+from app.core.errors import AppError
+from app.core.security import SESSION_COOKIE_NAME
+from app.db.database import get_db
+from app.db.models import User
+from app.schemas.auth import (
+    AuthSessionResponse,
+    CreateUserRequest,
+    DemoAccountsResponse,
+    DemoLoginRequest,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
+    LoginRequest,
+    MessageResponse,
+    ResetPasswordRequest,
+    UpdateUserRequest,
+    UserProfileOut,
+    UsersListResponse,
+)
+from app.services.auth_service import (
+    authenticate_demo_role,
+    authenticate_user,
+    create_managed_user,
+    get_demo_accounts,
+    list_all_users,
+    request_password_reset,
+    reset_password_with_token,
+    revoke_session,
+    to_user_profile,
+    update_managed_user,
+)
+
+router = APIRouter(prefix="/api/auth", tags=["Authentication & RBAC"])
+
+
+def _attach_session_cookie(
+    response: Response,
+    session_res: AuthSessionResponse,
+    remember_me: bool,
+    settings: Settings,
+) -> None:
+    max_age = (
+        settings.remember_me_ttl_days * 86400
+        if remember_me
+        else settings.session_ttl_hours * 3600
+    )
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=session_res.access_token,
+        httponly=True,
+        samesite="lax",
+        secure=settings.env == "production",
+        max_age=max_age,
+        path="/",
+    )
+
+
+@router.post("/login", response_model=AuthSessionResponse)
+def login(
+    body: LoginRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AuthSessionResponse:
+    """Authenticate with email or employee ID and password."""
+    session_res = authenticate_user(
+        db=db,
+        identifier=body.identifier,
+        password=body.password,
+        remember_me=body.remember_me,
+        settings=settings,
+    )
+    _attach_session_cookie(response, session_res, body.remember_me, settings)
+    return session_res
+
+
+@router.get("/demo-accounts", response_model=DemoAccountsResponse)
+def demo_accounts(
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> DemoAccountsResponse:
+    """List simulated hackathon demo accounts (no passwords exposed)."""
+    return get_demo_accounts(db, settings)
+
+
+@router.post("/demo-login", response_model=AuthSessionResponse)
+def demo_login(
+    body: DemoLoginRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AuthSessionResponse:
+    """Sign into a clearly labeled simulated role account (non-production hackathon mode only)."""
+    session_res = authenticate_demo_role(db=db, role=body.role, settings=settings)
+    _attach_session_cookie(response, session_res, False, settings)
+    return session_res
+
+
+@router.post("/logout", response_model=MessageResponse)
+def logout(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    """Revoke current session token in SQLite and clear the session cookie."""
+    revoke_session(db, extract_session_token(request))
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    return MessageResponse(message="Logged out successfully.")
+
+
+@router.get("/me", response_model=UserProfileOut)
+def me(current_user: User = Depends(get_current_user)) -> UserProfileOut:
+    """Return authenticated user identity, role, scope, and permissions."""
+    return to_user_profile(current_user)
+
+
+@router.post("/forgot-password", response_model=ForgotPasswordResponse)
+def forgot_password(
+    body: ForgotPasswordRequest,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> ForgotPasswordResponse:
+    """Issue password reset token (never enumerates accounts)."""
+    return request_password_reset(db, body.identifier, settings)
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+def reset_password(
+    body: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    """Complete password reset using a single-use token."""
+    reset_password_with_token(db, body.token, body.new_password)
+    return MessageResponse(message="Password updated. Please sign in with your new password.")
+
+
+@router.post("/register", status_code=403)
+def register_disabled() -> None:
+    """Public self-registration is explicitly disabled."""
+    raise AppError(
+        status_code=403,
+        code="REGISTRATION_DISABLED",
+        message="Public registration is disabled. Accounts must be provisioned by a System Administrator.",
+    )
+
+
+@router.get("/users", response_model=UsersListResponse)
+def list_users(
+    _admin: User = Depends(require_roles("system_admin")),
+    db: Session = Depends(get_db),
+) -> UsersListResponse:
+    """List all users (System Administrator only)."""
+    return list_all_users(db)
+
+
+@router.post("/users", response_model=UserProfileOut, status_code=201)
+def create_user(
+    body: CreateUserRequest,
+    _admin: User = Depends(require_roles("system_admin")),
+    db: Session = Depends(get_db),
+) -> UserProfileOut:
+    """Provision a new municipal account (System Administrator only)."""
+    return create_managed_user(db, body)
+
+
+@router.patch("/users/{user_id}", response_model=UserProfileOut)
+def update_user(
+    user_id: str,
+    body: UpdateUserRequest,
+    admin: User = Depends(require_roles("system_admin")),
+    db: Session = Depends(get_db),
+) -> UserProfileOut:
+    """Update role, ward/team scope, or activation status (System Administrator only)."""
+    return update_managed_user(db, user_id, body, acting_admin_id=admin.id)

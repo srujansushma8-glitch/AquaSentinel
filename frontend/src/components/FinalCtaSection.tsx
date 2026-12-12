@@ -2,69 +2,92 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Droplets } from "lucide-react";
+import { ArrowRight, Droplet } from "lucide-react";
 import { DASHBOARD_ROUTE } from "@/lib/config";
 
 export function FinalCtaSection() {
   return (
-    <footer id="cta" className="relative pt-20 pb-12 bg-abyss overflow-hidden">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8">
+    <footer id="cta" className="relative pt-20 pb-12 bg-[#0B1220] border-t border-[#1E90FF]/15">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+        {/* Section 10: Final Call to Action */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 22 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.65 }}
-          className="relative glass-panel rounded-3xl p-8 sm:p-12 lg:p-14 overflow-hidden text-center"
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.6 }}
+          className="relative rounded-3xl bg-gradient-to-br from-[#0F1D34] via-[#0B2A4A]/70 to-[#0B1220] border border-[#1E90FF]/35 p-8 sm:p-12 lg:p-14 text-center overflow-hidden shadow-[0_24px_60px_rgba(2,8,20,0.75)]"
         >
-          {/* Ambient Water Glow */}
-          <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[36rem] h-56 rounded-full bg-aqua-500/15 blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 max-w-2xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-aqua-500/10 border border-aqua-400/25 text-aqua-300 text-xs font-mono uppercase tracking-wider mb-5">
-              <Droplets className="w-3.5 h-3.5" />
-              Ready for Operations
-            </div>
-
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight mb-4">
-              Keep vital water moving to the communities that need it most.
+          <div className="relative z-10 max-w-2xl mx-auto space-y-5">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
+              Protecting Every Drop.{" "}
+              <span className="text-[#00D4FF]">Prioritizing Every Life.</span>
             </h2>
-
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
-              Explore live simulated network telemetry, inspect explainable
-              leak alerts, and test equity-weighted crew dispatch in the
-              AquaSentinel Operations Dashboard.
+            <p className="text-slate-200 text-base sm:text-lg">
+              Smarter monitoring. Fairer priorities. More reliable water
+              infrastructure.
             </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-4">
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
               <Link
                 href={DASHBOARD_ROUTE}
-                className="group inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-gradient-to-r from-aqua-500 to-sky-400 hover:from-aqua-400 hover:to-sky-300 text-abyss font-bold text-sm sm:text-base shadow-xl shadow-aqua-500/25 transition-all"
+                className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-gradient-to-r from-[#1E90FF] to-[#00A8FF] hover:from-[#339CFF] hover:to-[#00D4FF] text-white font-bold text-sm sm:text-base shadow-[0_0_28px_rgba(30,144,255,0.45)] transition-all"
               >
-                Launch Operations Dashboard
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                <span>Explore AquaSentinel</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
-              <a
-                href="#how-it-works"
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-sky-400/25 hover:border-aqua-400/50 text-slate-200 font-semibold text-sm sm:text-base transition"
+              <Link
+                href="/live-map"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#0B1220]/80 border border-sky-400/30 hover:border-[#00D4FF] text-white font-semibold text-sm sm:text-base transition"
               >
-                Review Network Model
-              </a>
+                Open Live Map
+              </Link>
             </div>
           </div>
         </motion.div>
 
-        {/* Footer Metadata & Synthetic Data Disclaimer */}
-        <div className="mt-12 pt-8 border-t border-sky-400/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-slate-400">
-          <div className="flex items-center gap-2 text-slate-300 font-medium">
-            <span className="w-2 h-2 rounded-full bg-aqua-400" />
-            AquaSentinel • Predict. Prioritize. Protect.
+        {/* Professional Multi-Column Footer */}
+        <div className="mt-14 pt-10 border-t border-sky-400/15 grid grid-cols-1 md:grid-cols-12 gap-8 text-xs text-slate-400">
+          <div className="md:col-span-5 space-y-3">
+            <div className="flex items-center gap-2 text-base font-bold">
+              <Droplet className="w-5 h-5 text-[#1E90FF]" />
+              <span className="text-white">Aqua</span>
+              <span className="text-[#1E90FF] -ml-2">Sentinel</span>
+            </div>
+            <p className="leading-relaxed max-w-md">
+              Software-based water infrastructure intelligence hackathon
+              prototype combining WNTR/EPANET hydraulic simulation, residual leak
+              detection, equity-weighted prioritization, and offline-first sync.
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Disclaimer: All network topologies, wards, populations, and
+              sensor readings are software-simulated demo data and do not
+              represent actual physical Bengaluru municipal sensors.
+            </p>
           </div>
-          <p className="max-w-2xl leading-relaxed">
-            Disclaimer: All network topologies, ward names, pressure/flow
-            telemetry, and facility counts are software-generated synthetic
-            simulations and do not represent an actual Bengaluru municipal water
-            network.
-          </p>
+
+          <div className="md:col-span-3 space-y-2">
+            <p className="font-semibold text-white uppercase tracking-wider text-[11px]">
+              Platform Pages
+            </p>
+            <ul className="space-y-1.5">
+              <li><Link href="/dashboard" className="hover:text-[#00D4FF]">Operations Dashboard</Link></li>
+              <li><Link href="/live-map" className="hover:text-[#00D4FF]">Live Pipeline Map</Link></li>
+              <li><Link href="/impact" className="hover:text-[#00D4FF]">Equity Impact Analysis</Link></li>
+              <li><Link href="/repairs" className="hover:text-[#00D4FF]">Repair Advisories</Link></li>
+              <li><Link href="/sensors" className="hover:text-[#00D4FF]">Sensors &amp; Offline Sync</Link></li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-4 space-y-2">
+            <p className="font-semibold text-white uppercase tracking-wider text-[11px]">
+              Architecture &amp; Project
+            </p>
+            <ul className="space-y-1.5">
+              <li><Link href="/about" className="hover:text-[#00D4FF]">About AquaSentinel</Link></li>
+              <li><Link href="/features" className="hover:text-[#00D4FF]">Key Features</Link></li>
+              <li><Link href="/technology" className="hover:text-[#00D4FF]">Technology Architecture</Link></li>
+              <li><Link href="/team" className="hover:text-[#00D4FF]">Our Team (Srujan &amp; Suchin)</Link></li>
+            </ul>
+          </div>
         </div>
       </div>
     </footer>

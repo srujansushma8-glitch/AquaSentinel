@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@types/google.maps": "^3.67.1",
+    "@vis.gl/react-google-maps": "^1.10.2",
     "framer-motion": "^12.9.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.91.0",

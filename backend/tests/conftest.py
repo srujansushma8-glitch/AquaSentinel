@@ -1,4 +1,4 @@
-"""Pytest fixtures providing isolated WAL SQLite databases per test."""
+"""Pytest fixtures providing isolated WAL SQLite databases and RBAC test clients."""
 
 from __future__ import annotations
 
@@ -13,15 +13,36 @@ from app.main import create_app
 
 
 @pytest.fixture()
-def client(tmp_path: Path) -> Generator[TestClient, None, None]:
-    """Return a FastAPI TestClient backed by an isolated temporary SQLite DB."""
+def test_settings(tmp_path: Path) -> Settings:
     db_file = tmp_path / "test_aquasentinel.db"
-    test_settings = Settings(
+    return Settings(
         env="test",
         db_path=str(db_file),
         data_source="mock_adapter",
         seed_on_startup=True,
     )
+
+
+@pytest.fixture()
+def anon_client(test_settings: Settings) -> Generator[TestClient, None, None]:
+    """Return an unauthenticated FastAPI TestClient backed by an isolated SQLite DB."""
     app = create_app(test_settings)
-    with TestClient(app) as test_client:
-        yield test_client
+    with TestClient(app) as tc:
+        yield tc
+
+
+@pytest.fixture()
+def client(test_settings: Settings) -> Generator[TestClient, None, None]:
+    """Return an authenticated System Administrator TestClient for integration tests."""
+    app = create_app(test_settings)
+    with TestClient(app) as tc:
+        res = tc.post(
+            "/api/auth/login",
+            json={
+                "identifier": "AS-ADM-001",
+                "password": test_settings.demo_admin_password,
+                "remember_me": False,
+            },
+        )
+        assert res.status_code == 200, res.text
+        yield tc

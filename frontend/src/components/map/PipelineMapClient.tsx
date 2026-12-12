@@ -10,9 +10,10 @@ import {
   Tooltip,
   useMap,
 } from "react-leaflet";
-import { AlertCircle, CheckCircle, Layers, MapPin, Radio, WifiOff } from "lucide-react";
+import { AlertCircle, CheckCircle, Layers, MapPin, Radio, WifiOff, Globe } from "lucide-react";
 import { useSync } from "@/lib/sync-manager";
 import { formatDuration, formatShortTime, getSeverityStyle, getStatusStyle } from "@/lib/formatters";
+import { GooglePipelineMap } from "@/components/map/GooglePipelineMap";
 import type { PipelineNode } from "@/types/api";
 
 interface PipelineMapClientProps {
@@ -53,7 +54,11 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
   const [wardFilter, setWardFilter] = useState<string>("all");
   const [showWards, setShowWards] = useState<boolean>(true);
   const [showPipes, setShowPipes] = useState<boolean>(true);
-  const [mapMode, setMapMode] = useState<"auto" | "offline_grid">("auto");
+  const googleMapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
+  const googleMapsMapId = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID ?? "DEMO_MAP_ID";
+  const [mapMode, setMapMode] = useState<"google" | "auto" | "offline_grid">(
+    googleMapsApiKey ? "google" : "google"
+  );
   const [tileFailed, setTileFailed] = useState<boolean>(false);
   const [ackFeedback, setAckFeedback] = useState<string | null>(null);
 
@@ -89,7 +94,14 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
     return wards.find((w) => w.id === selectedNode.ward_id) ?? null;
   }, [wards, selectedNode]);
 
-  const useOfflineGrid = mapMode === "offline_grid" || isOfflineActive || tileFailed;
+  const nodeRecord = useMemo(() => {
+    const rec: Record<string, PipelineNode> = {};
+    for (const n of allNodes) rec[n.id] = n;
+    return rec;
+  }, [allNodes]);
+
+  const useOfflineGrid = mapMode === "offline_grid" || isOfflineActive || (mapMode === "auto" && tileFailed);
+  const useGoogleMaps = mapMode === "google" && !isOfflineActive;
   const center: [number, number] =
     visibleNodes.length > 0 ? [visibleNodes[0].lat, visibleNodes[0].lng] : [12.9716, 77.5946];
 
@@ -170,18 +182,38 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
           <button
             type="button"
             onClick={() =>
-              setMapMode((m) => (m === "auto" ? "offline_grid" : "auto"))
+              setMapMode((m) =>
+                m === "google" ? "auto" : m === "auto" ? "offline_grid" : "google"
+              )
             }
             className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium"
             style={{
-              backgroundColor: useOfflineGrid ? "var(--status-warning-soft)" : "var(--bg-inset)",
+              backgroundColor: useOfflineGrid
+                ? "var(--status-warning-soft)"
+                : useGoogleMaps
+                  ? "var(--accent-blue-soft)"
+                  : "var(--bg-inset)",
               borderColor: "var(--border-subtle)",
-              color: useOfflineGrid ? "var(--status-warning)" : "var(--text-secondary)",
+              color: useOfflineGrid
+                ? "var(--status-warning)"
+                : useGoogleMaps
+                  ? "var(--accent-sky)"
+                  : "var(--text-secondary)",
             }}
-            title="Switch between online dark map tiles and offline schematic canvas"
+            title="Switch between Google Maps, Dark Leaflet Tiles, and Offline Vector Canvas"
           >
-            {useOfflineGrid && <WifiOff className="h-3.5 w-3.5" />}
-            <span>{useOfflineGrid ? "Offline Vector Canvas" : "Dark Tiles"}</span>
+            {useOfflineGrid ? (
+              <WifiOff className="h-3.5 w-3.5" />
+            ) : (
+              <Globe className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {useOfflineGrid
+                ? "Offline Vector Canvas"
+                : useGoogleMaps
+                  ? "Google Maps"
+                  : "Dark Leaflet"}
+            </span>
           </button>
         </div>
       </div>
@@ -199,6 +231,24 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
             backgroundSize: useOfflineGrid ? "32px 32px" : undefined,
           }}
         >
+          {useGoogleMaps ? (
+            <GooglePipelineMap
+              apiKey={googleMapsApiKey}
+              mapId={googleMapsMapId}
+              wards={wards}
+              visibleNodes={visibleNodes}
+              nodeRecord={nodeRecord}
+              connections={allConnections}
+              incidents={incidents}
+              wardFilter={wardFilter}
+              showWards={showWards}
+              showPipes={showPipes}
+              selectedNode={selectedNode}
+              onSelectNode={(id) => setSelectedNodeId(id)}
+              onInspectIncident={onInspectIncident}
+              onFallbackOffline={() => setMapMode("offline_grid")}
+            />
+          ) : (
           <MapContainer
             center={center}
             zoom={13}
@@ -337,6 +387,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
               );
             })}
           </MapContainer>
+          )}
 
           {/* Compact Map Legend Overlay */}
           <div

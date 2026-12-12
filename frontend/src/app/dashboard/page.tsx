@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { AuthGuard } from "@/components/auth/AuthGuard";
+import { UserManagementPanel } from "@/components/admin/UserManagementPanel";
 import { DashboardShell, type DashboardTab } from "@/components/layout/DashboardShell";
 import { OverviewCards } from "@/components/overview/OverviewCards";
 import { LiveMonitoringPanel } from "@/components/monitoring/LiveMonitoringPanel";
@@ -11,14 +13,19 @@ import { PriorityAnalysisPanel } from "@/components/priorities/PriorityAnalysisP
 import { RecommendationsPanel } from "@/components/recommendations/RecommendationsPanel";
 import { AnalyticsCharts } from "@/components/analytics/AnalyticsCharts";
 import { SystemStatusPanel } from "@/components/system/SystemStatusPanel";
+import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
 
-export default function AquaSentinelDashboardPage() {
+function DashboardContent() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("all");
   const [inspectedIncidentId, setInspectedIncidentId] = useState<string | null>(null);
+  const { user, hasPermission } = useAuth();
   const { loading, bundle } = useSync();
 
   const showAll = activeTab === "all";
+  const canViewPriorities = hasPermission("priorities:read");
+  const canViewAnalytics = hasPermission("analytics:read");
+  const isSystemAdmin = user?.role === "system_admin";
 
   return (
     <DashboardShell activeTab={activeTab} onSelectTab={setActiveTab}>
@@ -49,11 +56,19 @@ export default function AquaSentinelDashboardPage() {
             <IncidentTable onInspectIncident={(id) => setInspectedIncidentId(id)} />
           )}
 
-          {(showAll || activeTab === "priorities") && <PriorityAnalysisPanel />}
+          {canViewPriorities && (showAll || activeTab === "priorities") && (
+            <PriorityAnalysisPanel />
+          )}
 
           {(showAll || activeTab === "repairs") && <RecommendationsPanel />}
 
-          {(showAll || activeTab === "analytics") && <AnalyticsCharts />}
+          {canViewAnalytics && (showAll || activeTab === "analytics") && (
+            <AnalyticsCharts />
+          )}
+
+          {isSystemAdmin && (showAll || activeTab === "users") && (
+            <UserManagementPanel />
+          )}
 
           {(showAll || activeTab === "system") && <SystemStatusPanel />}
         </div>
@@ -64,5 +79,13 @@ export default function AquaSentinelDashboardPage() {
         onClose={() => setInspectedIncidentId(null)}
       />
     </DashboardShell>
+  );
+}
+
+export default function AquaSentinelDashboardPage() {
+  return (
+    <AuthGuard allowedRoles={["system_admin", "city_engineer", "ward_engineer", "field_crew"]}>
+      <DashboardContent />
+    </AuthGuard>
   );
 }

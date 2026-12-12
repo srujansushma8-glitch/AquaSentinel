@@ -1,114 +1,153 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Cpu, Database, Layers, Server } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Cpu,
+  Database,
+  HardDrive,
+  LayoutDashboard,
+  Radio,
+  Scale,
+  Server,
+} from "lucide-react";
 
-const LAYERS = [
+const PIPELINE_STAGES = [
   {
-    layer: "Layer 01 • Hydraulic Digital Twin",
-    title: "WNTR / EPANET Simulation Engine",
+    title: "WNTR / EPANET Simulation",
+    detail: "12 → 45 node 3-ward hydraulic physics",
+    tech: "Python · WNTR",
     icon: Database,
-    items: [
-      "12-node starter network scaling to 45 nodes across 3 simulated wards",
-      "Mixed pipe ages (3–55 yrs) and materials (Cast Iron, Ductile Iron, HDPE, PVC)",
-      "Deterministic random seeds for reproducible leaks, valves, demand shifts & noise",
-    ],
-    stack: ["Python", "WNTR / EPANET", "NumPy", "Pandas"],
+    color: "#1E90FF",
   },
   {
-    layer: "Layer 02 • Intelligence & Dispatch",
-    title: "Detection, Equity & Benchmark Core",
-    icon: Cpu,
-    items: [
-      "Expected vs. observed pressure & flow residuals with Z-score persistence checks",
-      "Valve-throttling & ward demand-shift correlation filtering",
-      "Configurable Score = 100 × (0.35R + 0.35I + 0.20W + 0.10D) & FIFO benchmarks",
-    ],
-    stack: ["FastAPI", "Pydantic", "Explainable Rules", "Pytest"],
+    title: "Sensor Data Stream",
+    detail: "Seeded pressure, flow & health JSON",
+    tech: "NumPy · Pandas",
+    icon: Radio,
+    color: "#00D4FF",
   },
   {
-    layer: "Layer 03 • Operator Experience",
-    title: "Landing Showcase & Operations Dashboard",
-    icon: Layers,
-    items: [
-      "Animated Next.js showcase with live telemetry fallback & SVG network topology",
-      "Versioned REST API contract (/api/v1/pipeline/demo) powering Suchin's dashboard",
-      "Shared navy/cyan design tokens and /dashboard route integration",
-    ],
-    stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Framer Motion"],
+    title: "Anomaly Detection",
+    detail: "Residuals, Z-score & valve filtering",
+    tech: "Explainable Rules",
+    icon: Activity,
+    color: "#FF5A5F",
+  },
+  {
+    title: "FastAPI Backend",
+    detail: "Versioned REST endpoints & /snapshot",
+    tech: "FastAPI · Pydantic",
+    icon: Server,
+    color: "#1E90FF",
+  },
+  {
+    title: "SQLite Offline Buffer",
+    detail: "WAL persistence & IndexedDB replay",
+    tech: "SQLAlchemy · WAL",
+    icon: HardDrive,
+    color: "#22C55E",
+  },
+  {
+    title: "Equity Prioritization",
+    detail: "0.35R + 0.35I + 0.20W + 0.10D scorer",
+    tech: "FIFO Benchmarks",
+    icon: Scale,
+    color: "#F5A524",
+  },
+  {
+    title: "Interactive Dashboard",
+    detail: "Google Maps, Recharts & triage UI",
+    tech: "Next.js 16 · React",
+    icon: LayoutDashboard,
+    color: "#00D4FF",
   },
 ];
 
 export function ArchitectureSection() {
   return (
-    <section id="architecture" className="py-24 sm:py-28 bg-abyss relative">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8">
+    <section
+      id="technology"
+      className="py-24 sm:py-28 bg-gradient-to-b from-[#0B1220] via-[#0B2A4A]/30 to-[#0B1220] relative overflow-hidden"
+    >
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
-          className="max-w-2xl mb-14"
+          transition={{ duration: 0.55 }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14"
         >
-          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-aqua-400 mb-3">
-            <Server className="w-4 h-4" />
-            Technology Architecture
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.22em] text-[#00D4FF] mb-3">
+              <Cpu className="w-4 h-4" />
+              Technology Architecture
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+              End-to-end data pipeline from{" "}
+              <span className="text-[#1E90FF]">hydraulic solver to operator console</span>
+            </h2>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
-            Modular intelligence from{" "}
-            <span className="text-aqua-300">hydraulic solver to field UI.</span>
-          </h2>
+          <Link
+            href="/technology"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#00D4FF] hover:text-white transition-colors"
+          >
+            <span>Inspect Architecture &amp; API Contract</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {LAYERS.map((tier, idx) => {
-            const Icon = tier.icon;
-            return (
-              <motion.div
-                key={tier.title}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.55, delay: idx * 0.1 }}
-                className="glass-panel rounded-3xl p-6 sm:p-7 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-3 mb-5">
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-aqua-300">
-                      {tier.layer}
-                    </span>
-                    <div className="w-10 h-10 rounded-xl bg-aqua-500/10 border border-aqua-400/25 flex items-center justify-center shrink-0">
-                      <Icon className="w-5 h-5 text-aqua-300" />
+        {/* 7-Stage Connected Architecture Flow */}
+        <div className="rounded-3xl bg-[#0F1D34]/75 border border-[#1E90FF]/25 p-6 sm:p-8 shadow-[0_20px_50px_rgba(2,8,20,0.6)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-4 items-stretch">
+            {PIPELINE_STAGES.map((stage, idx) => {
+              const Icon = stage.icon;
+              return (
+                <motion.div
+                  key={stage.title}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: idx * 0.06 }}
+                  className="relative flex flex-col justify-between rounded-2xl bg-[#0B1220]/90 border border-sky-400/20 hover:border-[#00D4FF]/55 p-4 transition-colors"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div
+                        className="w-9 h-9 rounded-xl flex items-center justify-center border"
+                        style={{
+                          backgroundColor: `${stage.color}18`,
+                          borderColor: `${stage.color}45`,
+                        }}
+                      >
+                        <Icon className="w-4 h-4" style={{ color: stage.color }} />
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        0{idx + 1}
+                      </span>
                     </div>
+                    <h3 className="text-sm font-bold text-white leading-snug mb-1.5">
+                      {stage.title}
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-relaxed mb-3">
+                      {stage.detail}
+                    </p>
                   </div>
 
-                  <h3 className="text-xl font-bold text-white mb-4">
-                    {tier.title}
-                  </h3>
-
-                  <ul className="space-y-3 text-sm text-slate-300 mb-6">
-                    {tier.items.map((point) => (
-                      <li key={point} className="flex items-start gap-2.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-aqua-400 mt-2 shrink-0" />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pt-4 border-t border-sky-400/15 flex flex-wrap gap-2">
-                  {tier.stack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-navy border border-sky-400/20 text-slate-200"
-                    >
-                      {tech}
+                  <div className="pt-2.5 border-t border-sky-400/10 flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-[#00D4FF]">
+                      {stage.tech}
                     </span>
-                  ))}
-                </div>
-              </motion.div>
-            );
-          })}
+                    {idx < PIPELINE_STAGES.length - 1 && (
+                      <ArrowRight className="hidden lg:block w-3.5 h-3.5 text-[#1E90FF]" />
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

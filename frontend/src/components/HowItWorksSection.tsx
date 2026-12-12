@@ -1,89 +1,127 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { PipelineNetworkCanvas } from "./PipelineNetworkCanvas";
+import { Activity, ArrowRight, Radio, Scale, Wrench } from "lucide-react";
 
-const STEPS = [
+const PROCESS_STEPS = [
   {
-    step: "01",
-    title: "Simulate Hydraulic Baseline",
-    body: "WNTR/EPANET computes expected pressure and flow across 3 simulated wards with diurnal demand curves, varied pipe ages, and seeded noise.",
+    num: "01",
+    title: "Monitor",
+    subtitle: "Virtual Pipeline Telemetry",
+    description:
+      "Simulated pressure (bar) and flow (L/s) readings stream continuously from virtual WNTR/EPANET junctions across 3 simulated wards.",
+    icon: Radio,
+    accent: "#1E90FF",
   },
   {
-    step: "02",
-    title: "Compute Residuals & Filter Operations",
-    body: "Observed telemetry is compared against baseline predictions. Scheduled valve throttles and ward demand surges are filtered so crews chase real leaks.",
+    num: "02",
+    title: "Detect",
+    subtitle: "Observed vs. Expected Residuals",
+    description:
+      "Residuals isolate sustained pressure drops and unmetered inflow surges while filtering out scheduled valve throttles and demand shifts.",
+    icon: Activity,
+    accent: "#00D4FF",
   },
   {
-    step: "03",
-    title: "Classify & Estimate Confidence",
-    body: "Sustained multi-interval pressure drops coupled with upstream flow surpluses graduate from suspected leaks to confirmed incidents with neighbor corroboration.",
+    num: "03",
+    title: "Prioritize",
+    subtitle: "Equity & Impact Scoring",
+    description:
+      "Suspected and confirmed leaks are ranked using likelihood, sensor confidence, hospital/school impact, water loss, and duration.",
+    icon: Scale,
+    accent: "#FF5A5F",
   },
   {
-    step: "04",
-    title: "Prioritize by Human Impact",
-    body: "Each confirmed incident is scored using reliability, hospital/school impact, water loss, and duration—producing an explainable repair queue.",
+    num: "04",
+    title: "Recommend",
+    subtitle: "Actionable Dispatch Plan",
+    description:
+      "Operators receive valve isolation guidance, crew skill matches, and critical-facility bypass advisories ordered by urgency.",
+    icon: Wrench,
+    accent: "#22C55E",
   },
 ];
 
 export function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="py-24 sm:py-28 bg-abyss relative">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8">
+    <section
+      id="how-it-works"
+      className="py-24 sm:py-28 bg-gradient-to-b from-[#0B1220] via-[#0B2A4A]/35 to-[#0B1220] relative overflow-hidden"
+    >
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
-          className="max-w-2xl mb-14"
+          transition={{ duration: 0.55 }}
+          className="text-center max-w-2xl mx-auto mb-16"
         >
-          <p className="text-xs font-mono uppercase tracking-[0.2em] text-aqua-400 mb-3">
-            How It Works
+          <p className="text-xs font-mono uppercase tracking-[0.22em] text-[#00D4FF] mb-3">
+            How AquaSentinel Works
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
-            Physics-backed detection meets{" "}
-            <span className="text-aqua-300">equity-first dispatch.</span>
+            Four connected stages from{" "}
+            <span className="text-[#1E90FF]">hydraulic anomaly to crew dispatch</span>
           </h2>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Interactive Pipeline Network */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.65 }}
-            className="lg:col-span-7"
+        {/* Horizontal 4-Step Connected Process Diagram */}
+        <div className="relative">
+          {/* Desktop Horizontal Connecting Pipe Line */}
+          <div
+            className="hidden lg:block absolute top-14 left-[10%] right-[10%] h-[3px] rounded-full bg-[#0B2A4A] overflow-hidden"
+            aria-hidden="true"
           >
-            <PipelineNetworkCanvas />
-          </motion.div>
+            <motion.div
+              animate={{ x: ["-100%", "100%"] }}
+              transition={{ duration: 3.5, repeat: Infinity, ease: "linear" }}
+              className="w-1/2 h-full bg-gradient-to-r from-transparent via-[#00D4FF] to-transparent"
+            />
+          </div>
 
-          {/* 4-Step Pipeline Breakdown */}
-          <div className="lg:col-span-5 space-y-4">
-            {STEPS.map((item, idx) => (
-              <motion.div
-                key={item.step}
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.5, delay: idx * 0.08 }}
-                className="glass-panel-subtle rounded-2xl p-5 hover:border-aqua-400/35 transition-colors"
-              >
-                <div className="flex items-start gap-4">
-                  <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-aqua-500/15 border border-aqua-400/25 text-aqua-300 shrink-0">
-                    {item.step}
-                  </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
+            {PROCESS_STEPS.map((step, idx) => {
+              const Icon = step.icon;
+              return (
+                <motion.div
+                  key={step.num}
+                  initial={{ opacity: 0, y: 22 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.5, delay: idx * 0.1 }}
+                  className="relative rounded-2xl bg-[#0F1D34]/85 border border-[#1E90FF]/25 hover:border-[#00D4FF]/55 p-6 flex flex-col justify-between transition-all hover:-translate-y-1 shadow-[0_12px_32px_rgba(2,8,20,0.5)]"
+                >
                   <div>
-                    <h3 className="text-base font-bold text-white mb-1.5">
-                      {item.title}
-                    </h3>
+                    <div className="flex items-center justify-between mb-6">
+                      <div
+                        className="w-14 h-14 rounded-2xl flex items-center justify-center border shadow-lg"
+                        style={{
+                          backgroundColor: `${step.accent}18`,
+                          borderColor: `${step.accent}55`,
+                        }}
+                      >
+                        <Icon className="w-6 h-6" style={{ color: step.accent }} />
+                      </div>
+                      <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-[#0B1220] border border-sky-400/20 text-slate-300">
+                        STEP {step.num}
+                      </span>
+                    </div>
+
+                    <h3 className="text-xl font-bold text-white mb-1">{step.title}</h3>
+                    <p className="text-xs font-mono text-[#00D4FF] mb-3">{step.subtitle}</p>
                     <p className="text-sm text-slate-300 leading-relaxed">
-                      {item.body}
+                      {step.description}
                     </p>
                   </div>
-                </div>
-              </motion.div>
-            ))}
+
+                  {idx < PROCESS_STEPS.length - 1 && (
+                    <div className="hidden lg:flex items-center justify-end mt-5 text-[#00D4FF]/65">
+                      <ArrowRight className="w-4 h-4" />
+                    </div>
+                  )}
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </div>

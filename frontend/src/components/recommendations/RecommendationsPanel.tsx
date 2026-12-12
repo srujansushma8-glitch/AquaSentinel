@@ -1,14 +1,61 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { Award, MapPin, ShieldAlert, Timer, Wrench } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Award, CheckCircle2, MapPin, ShieldAlert, Timer, Wrench } from "lucide-react";
+import { apiClient } from "@/lib/api-client";
+import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
 import { getStatusStyle } from "@/lib/formatters";
 
 export function RecommendationsPanel() {
-  const { bundle } = useSync();
+  const { hasPermission } = useAuth();
+  const { bundle, syncNow } = useSync();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [actionErr, setActionErr] = useState<string | null>(null);
   const data = bundle?.recommendations;
   const items = useMemo(() => data?.recommendations ?? [], [data]);
+  const canApprove = hasPermission("repairs:approve");
+  const canUpdateStatus = hasPermission("repairs:update_status");
+
+  const handleApprove = async (incidentId: string) => {
+    setBusyId(incidentId);
+    setActionErr(null);
+    setActionMsg(null);
+    try {
+      const res = await apiClient.approveIncident(incidentId);
+      setActionMsg(`Approved repair plan for ${res.incident.title} (${res.incident.status}).`);
+      await syncNow();
+    } catch (err) {
+      setActionErr(err instanceof Error ? err.message : "Failed to approve dispatch");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleRepairStatus = async (
+    incidentId: string,
+    status: "in_progress" | "resolved"
+  ) => {
+    setBusyId(incidentId);
+    setActionErr(null);
+    setActionMsg(null);
+    try {
+      const res = await apiClient.updateRepairStatus(
+        incidentId,
+        status,
+        status === "in_progress"
+          ? "Crew dispatched and isolation valve check started"
+          : "Pipe repair sealed and pressure stabilized"
+      );
+      setActionMsg(`Updated ${res.incident.title} status to ${res.incident.status.replaceAll("_", " ")}.`);
+      await syncNow();
+    } catch (err) {
+      setActionErr(err instanceof Error ? err.message : "Failed to update repair status");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <section aria-labelledby="repairs-heading" className="aqua-card aqua-section-isolated p-5">
@@ -45,6 +92,17 @@ export function RecommendationsPanel() {
           }}
         >
           <strong>Decision-Support Notice:</strong> {data.advisory_notice}
+        </div>
+      )}
+
+      {actionMsg && (
+        <div className="mb-4 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">
+          {actionMsg}
+        </div>
+      )}
+      {actionErr && (
+        <div className="mb-4 rounded-xl border border-[#FF5A5F]/40 bg-[#FF5A5F]/10 px-4 py-2.5 text-xs text-rose-200">
+          {actionErr}
         </div>
       )}
 
@@ -132,6 +190,44 @@ export function RecommendationsPanel() {
                 </span>
               </div>
               <p style={{ color: "var(--text-muted)" }}>{rec.rationale}</p>
+
+              {(canApprove || canUpdateStatus) && (
+                <div className="flex flex-wrap items-center gap-2 pt-2">
+                  {canApprove && (
+                    <button
+                      type="button"
+                      disabled={busyId === rec.incident_id}
+                      onClick={() => void handleApprove(rec.incident_id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E90FF]/45 bg-[#1E90FF]/15 px-2.5 py-1 text-[11px] font-semibold text-[#00D4FF] hover:bg-[#1E90FF]/25 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Approve Dispatch</span>
+                    </button>
+                  )}
+                  {canUpdateStatus && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyId === rec.incident_id}
+                        onClick={() => void handleRepairStatus(rec.incident_id, "in_progress")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+                      >
+                        <Wrench className="h-3.5 w-3.5" />
+                        <span>Mark In Progress</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === rec.incident_id}
+                        onClick={() => void handleRepairStatus(rec.incident_id, "resolved")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Mark Resolved</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </article>
         ))}

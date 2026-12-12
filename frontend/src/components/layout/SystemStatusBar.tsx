@@ -1,15 +1,19 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import {
   CloudOff,
   Database,
+  LogOut,
   RefreshCw,
+  ShieldCheck,
   Wifi,
   WifiOff,
   Menu,
   Droplets,
 } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
 import { formatShortTime } from "@/lib/formatters";
 
@@ -18,6 +22,8 @@ interface SystemStatusBarProps {
 }
 
 export function SystemStatusBar({ onOpenMobileMenu }: SystemStatusBarProps) {
+  const router = useRouter();
+  const { user, logout } = useAuth();
   const {
     bundle,
     connectivityState,
@@ -28,6 +34,11 @@ export function SystemStatusBar({ onOpenMobileMenu }: SystemStatusBarProps) {
     syncNow,
     toggleSimulatedOffline,
   } = useSync();
+
+  const handleLogout = async () => {
+    await logout();
+    router.push("/login");
+  };
 
   const isOnline = connectivityState === "online";
   const dataSource = bundle?.health.data_source ?? "connecting";
@@ -188,6 +199,32 @@ export function SystemStatusBar({ onOpenMobileMenu }: SystemStatusBarProps) {
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
             <span>{syncing ? "Syncing..." : "Sync Now"}</span>
           </button>
+
+          {/* Authenticated Role Badge & Logout */}
+          {user && (
+            <div className="flex items-center gap-2 border-l border-sky-400/20 pl-2 sm:pl-3">
+              <div className="hidden items-center gap-1.5 rounded-full border border-[#1E90FF]/35 bg-[#0F1D34] px-2.5 py-1 text-xs xl:inline-flex">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#00D4FF]" />
+                <span className="font-semibold text-white">{user.full_name}</span>
+                <span className="text-slate-400">·</span>
+                <span className="text-sky-300">{user.role_label}</span>
+                {(user.assigned_ward_id || user.assigned_team_id) && (
+                  <span className="ml-1 rounded bg-[#1E90FF]/20 px-1.5 py-0.5 font-mono text-[10px] text-[#00D4FF]">
+                    {user.assigned_ward_id ?? user.assigned_team_id}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/35 bg-[#FF5A5F]/10 px-2.5 py-1.5 text-xs font-semibold text-rose-200 transition-colors hover:bg-[#FF5A5F]/20"
+                title={`Sign out (${user.employee_id})`}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Logout</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

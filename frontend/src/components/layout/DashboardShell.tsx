@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   AlertTriangle,
@@ -10,12 +11,15 @@ import {
   LayoutDashboard,
   Map as MapIcon,
   Scale,
+  ShieldCheck,
   Wrench,
   X,
 } from "lucide-react";
 import { SystemStatusBar } from "@/components/layout/SystemStatusBar";
+import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
 import { formatShortTime } from "@/lib/formatters";
+import type { RoleName } from "@/types/auth";
 
 export type DashboardTab =
   | "all"
@@ -25,12 +29,14 @@ export type DashboardTab =
   | "priorities"
   | "repairs"
   | "analytics"
-  | "system";
+  | "system"
+  | "users";
 
 interface NavItem {
   id: DashboardTab;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  roles?: RoleName[];
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -38,10 +44,26 @@ const NAV_ITEMS: NavItem[] = [
   { id: "map", label: "Pipeline Map", icon: MapIcon },
   { id: "monitoring", label: "Live Monitoring", icon: Activity },
   { id: "incidents", label: "Incidents", icon: AlertTriangle },
-  { id: "priorities", label: "Priority Analysis", icon: Scale },
+  {
+    id: "priorities",
+    label: "Priority Analysis",
+    icon: Scale,
+    roles: ["system_admin", "city_engineer", "ward_engineer"],
+  },
   { id: "repairs", label: "Repair Advisories", icon: Wrench },
-  { id: "analytics", label: "Analytics", icon: BarChart3 },
+  {
+    id: "analytics",
+    label: "Analytics",
+    icon: BarChart3,
+    roles: ["system_admin", "city_engineer", "ward_engineer"],
+  },
   { id: "system", label: "System & Sync", icon: HardDrive },
+  {
+    id: "users",
+    label: "User Management",
+    icon: ShieldCheck,
+    roles: ["system_admin"],
+  },
 ];
 
 interface DashboardShellProps {
@@ -56,7 +78,12 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { user } = useAuth();
   const { isUsingCachedData, cachedAt, errorMessage, bundle, totalPendingEvents } = useSync();
+
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !item.roles || !user || item.roles.includes(user.role)
+  );
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -74,7 +101,7 @@ export function DashboardShell({
 
   const navContent = (
     <nav aria-label="Dashboard sections" className="flex flex-col gap-1.5">
-      {NAV_ITEMS.map((item) => {
+      {visibleItems.map((item) => {
         const Icon = item.icon;
         const active = activeTab === item.id;
         return (
@@ -178,6 +205,22 @@ export function DashboardShell({
                 Operations Views
               </p>
               {navContent}
+            </div>
+
+            <div className="pt-3 border-t border-sky-400/15 space-y-1.5">
+              <p
+                className="px-2 text-[11px] font-semibold uppercase tracking-widest"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Dedicated Pages
+              </p>
+              <div className="grid grid-cols-2 gap-1.5 text-xs">
+                <Link href="/live-map" className="rounded-lg bg-[#0B1220]/70 hover:bg-[#1E90FF]/20 px-2.5 py-1.5 text-slate-200 border border-sky-400/10">Live Map</Link>
+                <Link href="/impact" className="rounded-lg bg-[#0B1220]/70 hover:bg-[#1E90FF]/20 px-2.5 py-1.5 text-slate-200 border border-sky-400/10">Impact</Link>
+                <Link href="/repairs" className="rounded-lg bg-[#0B1220]/70 hover:bg-[#1E90FF]/20 px-2.5 py-1.5 text-slate-200 border border-sky-400/10">Repairs</Link>
+                <Link href="/sensors" className="rounded-lg bg-[#0B1220]/70 hover:bg-[#1E90FF]/20 px-2.5 py-1.5 text-slate-200 border border-sky-400/10">Sensors</Link>
+                <Link href="/" className="col-span-2 rounded-lg bg-[#0B1220]/70 hover:bg-[#1E90FF]/20 px-2.5 py-1.5 text-center text-[#00D4FF] border border-sky-400/15">← Landing Home</Link>
+              </div>
             </div>
 
             <div

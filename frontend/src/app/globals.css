@@ -3,21 +3,24 @@
 @import "leaflet/dist/leaflet.css";
 
 @theme {
-  --color-abyss: #030a14;
-  --color-navy: #071324;
-  --color-marine: #0c1e38;
-  --color-slate-blue: #122b4d;
+  --color-abyss: #0B1220;
+  --color-navy: #0B2A4A;
+  --color-marine: #0C1E38;
+  --color-slate-blue: #122B4D;
+  --color-electric: #1E90FF;
+  --color-coral: #FF5A5F;
   --color-aqua-50: #ecfeff;
   --color-aqua-100: #cffafe;
   --color-aqua-200: #a5f3fc;
   --color-aqua-300: #67e8f9;
-  --color-aqua-400: #22d3ee;
-  --color-aqua-500: #06b6d4;
+  --color-aqua-400: #00D4FF;
+  --color-aqua-500: #1E90FF;
   --color-aqua-600: #0891b2;
   --animate-water-flow: water-flow 3.8s linear infinite;
-  --animate-ripple-expand: ripple-expand 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  --animate-ripple-expand: ripple-expand 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
   --animate-caustic-drift: caustic-drift 12s ease-in-out infinite;
-  --animate-droplet-fall: droplet-fall 4.5s ease-in infinite;
+  --animate-droplet-fall: droplet-fall 2.6s ease-in infinite;
+  --animate-signal-pulse: signal-pulse 2.2s ease-in-out infinite;
 }
 
 @keyframes water-flow {
@@ -26,34 +29,39 @@
 }
 
 @keyframes ripple-expand {
-  0% { transform: scale(0.65); opacity: 0.65; }
-  100% { transform: scale(2.35); opacity: 0; }
+  0% { transform: scale(0.65); opacity: 0.72; }
+  100% { transform: scale(2.2); opacity: 0; }
 }
 
 @keyframes caustic-drift {
   0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
-  50% { transform: translate3d(24px, -12px, 0) scale(1.06); }
+  50% { transform: translate3d(20px, -10px, 0) scale(1.05); }
 }
 
 @keyframes droplet-fall {
-  0% { transform: translateY(-12px); opacity: 0; }
-  20% { opacity: 0.75; }
-  80% { opacity: 0.55; }
-  100% { transform: translateY(110px); opacity: 0; }
+  0% { transform: translateY(-6px) scaleY(0.8); opacity: 0; }
+  25% { opacity: 0.85; }
+  85% { opacity: 0.6; }
+  100% { transform: translateY(72px) scaleY(1.15); opacity: 0; }
+}
+
+@keyframes signal-pulse {
+  0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 8px rgba(30, 144, 255, 0.6)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 18px rgba(0, 212, 255, 0.95)); }
 }
 
 .glass-panel {
-  background: rgba(12, 30, 56, 0.62);
+  background: rgba(11, 21, 38, 0.78);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(30, 144, 255, 0.25);
 }
 
 .glass-panel-subtle {
-  background: rgba(7, 19, 36, 0.72);
+  background: rgba(11, 18, 32, 0.76);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.16);
 }
 
 @layer base {

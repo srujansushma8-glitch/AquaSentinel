@@ -11,6 +11,7 @@ from app.adapters.base import SimulationAdapter
 from app.adapters.mock_adapter import MockSimulationAdapter
 from app.adapters.srujan_adapter import SrujanEngineAdapter
 from app.core.config import Settings
+from app.core.security import hash_password
 from app.db.models import (
     Incident,
     IncidentHistory,
@@ -20,6 +21,7 @@ from app.db.models import (
     RepairRecommendation,
     SensorReading,
     SyncState,
+    User,
     Ward,
 )
 from app.schemas.common import utc_now
@@ -48,6 +50,8 @@ def seed_database_if_empty(db: Session, settings: Settings) -> bool:
             )
         )
         db.commit()
+
+    seed_auth_users_if_empty(db, settings)
 
     existing_wards = db.scalar(select(func.count(Ward.id))) or 0
     if existing_wards > 0:
@@ -193,3 +197,72 @@ def seed_database_if_empty(db: Session, settings: Settings) -> bool:
 
     db.commit()
     return True
+
+
+def seed_auth_users_if_empty(db: Session, settings: Settings) -> None:
+    """Seed the four simulated RBAC demo accounts when the users table is empty."""
+    existing_users = db.scalar(select(func.count(User.id))) or 0
+    if existing_users > 0:
+        return
+
+    now = utc_now()
+    demo_users = [
+        User(
+            id="usr-admin-01",
+            employee_id="AS-ADM-001",
+            email="admin@aquasentinel.demo",
+            full_name="System Administrator (Demo)",
+            role="system_admin",
+            assigned_ward_id=None,
+            assigned_team_id=None,
+            password_hash=hash_password(settings.demo_admin_password),
+            is_active=True,
+            is_demo=True,
+            created_at=now,
+            last_login_at=None,
+        ),
+        User(
+            id="usr-city-01",
+            employee_id="AS-ENG-010",
+            email="city.eng@aquasentinel.demo",
+            full_name="City Engineer (Demo)",
+            role="city_engineer",
+            assigned_ward_id=None,
+            assigned_team_id=None,
+            password_hash=hash_password(settings.demo_city_password),
+            is_active=True,
+            is_demo=True,
+            created_at=now,
+            last_login_at=None,
+        ),
+        User(
+            id="usr-ward-02",
+            employee_id="AS-WRD-002",
+            email="ward.eng@aquasentinel.demo",
+            full_name="Ward 2 Engineer (Demo)",
+            role="ward_engineer",
+            assigned_ward_id="ward-02",
+            assigned_team_id=None,
+            password_hash=hash_password(settings.demo_ward_password),
+            is_active=True,
+            is_demo=True,
+            created_at=now,
+            last_login_at=None,
+        ),
+        User(
+            id="usr-crew-bravo",
+            employee_id="AS-CRW-104",
+            email="crew.bravo@aquasentinel.demo",
+            full_name="Crew Bravo Lead (Demo)",
+            role="field_crew",
+            assigned_ward_id="ward-02",
+            assigned_team_id="team-bravo",
+            password_hash=hash_password(settings.demo_crew_password),
+            is_active=True,
+            is_demo=True,
+            created_at=now,
+            last_login_at=None,
+        ),
+    ]
+    db.add_all(demo_users)
+    db.commit()

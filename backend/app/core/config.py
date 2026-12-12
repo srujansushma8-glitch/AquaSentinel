@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     srujan_engine_url: str = ""
     seed_on_startup: bool = True
+    enable_demo_auth: bool = True
+    session_ttl_hours: int = 8
+    remember_me_ttl_days: int = 14
+    demo_admin_password: str = "AquaAdmin!2026"
+    demo_city_password: str = "CityEng!2026"
+    demo_ward_password: str = "WardEng!2026"
+    demo_crew_password: str = "CrewOps!2026"
 
     @property
     def resolved_db_path(self) -> Path:
