@@ -1,0 +1,50 @@
+/* ==========================================================================
+   AquaSentinel Centralized Theme Tokens
+   Designed to align 1:1 with Srujan's landing page once merged.
+   Adjust colors, typography, and radii here without touching components.
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces — Deep Navy & Dark Blue Palette */
+  --bg-canvas: #050b18;
+  --bg-canvas-elevated: #081226;
+  --bg-surface: #0b1730;
+  --bg-surface-elevated: #102042;
+  --bg-surface-hover: #162a54;
+  --bg-inset: #060e1f;
+
+  /* Typography Hierarchy */
+  --text-primary: #f1f6ff;
+  --text-secondary: #a8bddc;
+  --text-muted: #6f86a8;
+  --text-inverse: #040914;
+
+  /* Brand Highlights — Cyan & Electric Blue */
+  --accent-cyan: #00d4ff;
+  --accent-cyan-soft: rgba(0, 212, 255, 0.14);
+  --accent-blue: #2563eb;
+  --accent-sky: #38bdf8;
+  --accent-blue-soft: rgba(37, 99, 235, 0.18);
+
+  /* Telemetry & Severity Semantics */
+  --status-normal: #10b981;
+  --status-normal-soft: rgba(16, 185, 129, 0.14);
+  --status-warning: #f59e0b;
+  --status-warning-soft: rgba(245, 158, 11, 0.16);
+  --status-critical: #ef4444;
+  --status-critical-soft: rgba(239, 68, 68, 0.16);
+  --status-offline: #64748b;
+  --status-offline-soft: rgba(100, 116, 139, 0.18);
+
+  /* Borders & Restrained Elevation */
+  --border-subtle: rgba(56, 189, 248, 0.14);
+  --border-strong: rgba(56, 189, 248, 0.28);
+  --border-critical: rgba(239, 68, 68, 0.42);
+  --shadow-card: 0 8px 24px rgba(2, 6, 23, 0.42);
+  --shadow-drawer: 0 16px 40px rgba(2, 6, 23, 0.68);
+
+  /* Geometry & Rhythm */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+}
