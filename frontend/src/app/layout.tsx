@@ -1,29 +1,26 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SyncProvider } from "@/lib/sync-manager";
 
-const inter = Inter({
-  variable: "--font-sans",
-  subsets: ["latin"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "AquaSentinel — Water Infrastructure Intelligence Dashboard",
+  title: "AquaSentinel — Predict. Prioritize. Protect.",
   description:
-    "Offline-first water distribution monitoring, leak detection, equity prioritization, and pipeline analytics.",
+    "An intelligent water infrastructure platform that detects leaks, prioritizes repairs based on human impact, and helps keep water supply reliable.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className="h-full antialiased"
+      style={
+        {
+          "--font-sans":
+            "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif",
+          "--font-mono":
+            "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+        } as React.CSSProperties
+      }
     >
       <body className="min-h-dvh flex flex-col">
         <SyncProvider>{children}</SyncProvider>

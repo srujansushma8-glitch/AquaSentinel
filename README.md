@@ -109,3 +109,40 @@ See [docs/integration-contract.md](docs/integration-contract.md) for full JSON s
   1. **Push Mode:** Srujan's simulation posts telemetry, incident updates, and priority outputs directly to `POST /api/sync`.
   2. **Pull Mode:** Set `AQUASENTINEL_DATA_SOURCE=srujan_engine` and `AQUASENTINEL_SRUJAN_ENGINE_URL=http://127.0.0.1:<port>` in `backend/.env`.
 - **Visual Theme Alignment:** Update CSS custom properties in `frontend/src/styles/tokens.css` to match Srujan's landing page exact hex/font tokens without touching component code.
+
+---
+
+## Srujan Simulation, Intelligence Engine & Landing Page (`feature/srujan-simulation-landing`)
+
+> **Synthetic Data Notice:** All topologies, wards, populations, critical facilities, and telemetry readings produced by `backend/aquasentinel` are **software-generated synthetic simulations** and do **not** represent an actual Bengaluru municipal water network.
+
+### Added Modules
+- **`backend/aquasentinel/`**:
+  - `simulation.py`: WNTR/EPANET 3-ward virtual water distribution network (`12` starter nodes scaling to `45` nodes), mixed pipe materials (`Cast Iron`, `Ductile Iron`, `HDPE`, `PVC`), pipe ages, leaks, valve controls, demand shifts, and seeded sensor noise.
+  - `detection.py`: Expected vs. observed pressure/flow comparison, nodal mass-balance residuals, persistence checks (`suspected` vs. `confirmed`), sensor confidence, valve/demand filtering, and explainable alert reasons.
+  - `prioritization.py`: Configurable $\text{Score} = 100 \times (0.35R + 0.35I + 0.20W + 0.10D)$ with hospital/school impact, people served, score breakdown, and repair recommendations.
+  - `benchmark.py`: Compares `FIFO`, `Largest-Leak-First`, and `AquaSentinel` equity-aware dispatch.
+  - `api.py`: Exposes `/api/v1/*` intelligence endpoints plus `/snapshot` for Suchin's `SrujanEngineAdapter`.
+- **`backend/scripts/run_benchmarks.py`** & **`backend/tests/test_aquasentinel.py`**: End-to-end CLI benchmark runner and pytest suite.
+- **`frontend/src/app/page.tsx`** & **`frontend/src/app/dashboard/page.tsx`**: Animated AquaSentinel landing page at `/` linking directly to Suchin's full operations dashboard at `/dashboard`.
+
+### Run Srujan's Simulation Engine (`http://127.0.0.1:8001`)
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m uvicorn aquasentinel.api:app --host 127.0.0.1 --port 8001 --reload
+```
+
+Run end-to-end simulation & benchmarks:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe scripts\run_benchmarks.py
+```
+
+To connect Suchin's backend (`:8000`) directly to Srujan's live WNTR engine (`:8001`):
+```env
+AQUASENTINEL_DATA_SOURCE=srujan_engine
+AQUASENTINEL_SRUJAN_ENGINE_URL=http://127.0.0.1:8001
+```
+
