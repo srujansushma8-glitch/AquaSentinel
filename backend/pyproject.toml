@@ -1,0 +1,9 @@
+[project]
+name = "aquasentinel-backend"
+version = "0.1.0"
+description = "AquaSentinel FastAPI backend, SQLite WAL storage, and offline-first sync engine."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
