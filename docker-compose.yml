@@ -1,0 +1,88 @@
+services:
+  engine:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["uvicorn", "aquasentinel.api:app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/v1/health', timeout=3)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      engine:
+        condition: service_healthy
+    environment:
+      AQUASENTINEL_ENV: development
+      AQUASENTINEL_DB_PATH: /app/data/aquasentinel.db
+      AQUASENTINEL_DATA_SOURCE: srujan_engine
+      AQUASENTINEL_SRUJAN_ENGINE_URL: http://engine:8001
+      AQUASENTINEL_CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      AQUASENTINEL_SEED_ON_STARTUP: "true"
+    volumes:
+      - aquasentinel_db:/app/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import json, urllib.request; data = json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)); assert data['status'] == 'ok' and data['data_source'] == 'srujan_engine'",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+        NEXT_PUBLIC_SIMULATION_API_URL: http://localhost:8001/api/v1
+        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+      NEXT_PUBLIC_SIMULATION_API_URL: http://localhost:8001/api/v1
+      AQUASENTINEL_INTERNAL_API_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  aquasentinel_db:

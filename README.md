@@ -9,6 +9,43 @@ Software-based municipal water infrastructure monitoring, suspected leak detecti
 
 ## Architecture & Directory Layout
 
+```mermaid
+flowchart LR
+  subgraph Frontend["Frontend (Next.js :3000)"]
+    UI["App Router Dashboard & Map UI"]
+    IDB["IndexedDB (aquasentinel_offline_v1)"]
+    UI -->|"Queue offline actions"| IDB
+  end
+
+  subgraph Backend["FastAPI Backend (:8000)"]
+    API["REST API (/api/..., /docs)"]
+    SYNC["Sync Engine (POST /api/sync)"]
+    DB[("SQLite WAL + Outbox / Dedup")]
+    ADP["SimulationAdapter Boundary"]
+    MOCK["MockAdapter"]
+    SRJ["SrujanEngineAdapter"]
+
+    API --> DB
+    SYNC --> DB
+    API --> ADP
+    ADP -->|"mock_adapter"| MOCK
+    ADP -->|"srujan_engine"| SRJ
+  end
+
+  subgraph Engine["Simulation & Intelligence Engine (:8001)"]
+    SIM["WNTR/EPANET 3-Ward Simulation"]
+    DET["Residual & Mass-Balance Detection"]
+    PRIO["Equity Prioritization Engine"]
+    ENG["Engine API (/snapshot, /api/v1/...)"]
+
+    SIM --> DET --> PRIO --> ENG
+  end
+
+  UI -->|"REST + Bearer Auth"| API
+  IDB -->|"Reconnect flush"| SYNC
+  SRJ -->|"GET /snapshot"| ENG
+```
+
 ```text
 aquasentinel/
 ├── backend/                     # FastAPI REST API + SQLite WAL + Offline Sync Engine
@@ -125,6 +162,16 @@ See [docs/integration-contract.md](docs/integration-contract.md) for full JSON s
   - `api.py`: Exposes `/api/v1/*` intelligence endpoints plus `/snapshot` for Suchin's `SrujanEngineAdapter`.
 - **`backend/scripts/run_benchmarks.py`** & **`backend/tests/test_aquasentinel.py`**: End-to-end CLI benchmark runner and pytest suite.
 - **`frontend/src/app/page.tsx`** & **`frontend/src/app/dashboard/page.tsx`**: Animated AquaSentinel landing page at `/` linking directly to Suchin's full operations dashboard at `/dashboard`.
+
+### Detection Results (Simulated Data)
+
+> All metrics below are generated from **software-simulated data** (`backend/scripts/evaluate_detection.py`) across **30 seeds** per noise level using the **same three fixed leak locations** (`multi_ward_crisis` scenario).
+
+| Sensor Noise Level | Seeds | Leak Locations | Precision | Recall |
+| --- | --- | --- | --- | --- |
+| `0.02` | 30 | Same 3 fixed locations (simulated) | 100% | 100% |
+| `0.05` | 30 | Same 3 fixed locations (simulated) | 95.7% | 100% |
+| `0.10` | 30 | Same 3 fixed locations (simulated) | 91.8% | 100% |
 
 ### Run Srujan's Simulation Engine (`http://127.0.0.1:8001`)
 

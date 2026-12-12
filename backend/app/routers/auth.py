@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from collections import deque
+from dataclasses import dataclass, field
+import math
+from threading import Lock
+import time
+
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
@@ -40,6 +46,82 @@ from app.services.auth_service import (
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication & RBAC"])
 
+_MAX_LOGIN_FAILURES = 5
+_LOGIN_BLOCK_SECONDS = 5 * 60
+_MAX_TRACKED_KEYS = 4096
+
+
+@dataclass
+class _LoginAttemptState:
+    failures: deque[float] = field(default_factory=deque)
+    blocked_until: float = 0.0
+
+
+_login_attempts: dict[tuple[str, str], _LoginAttemptState] = {}
+_login_attempts_lock = Lock()
+
+
+def _login_attempt_key(identifier: str, request: Request) -> tuple[str, str]:
+    client_ip = request.client.host if request.client and request.client.host else "unknown"
+    return identifier.strip().lower(), client_ip
+
+
+def _prune_stale_failures(state: _LoginAttemptState, now: float) -> None:
+    cutoff = now - _LOGIN_BLOCK_SECONDS
+    while state.failures and state.failures[0] <= cutoff:
+        state.failures.popleft()
+
+
+def _prune_expired_entries(now: float) -> None:
+    for key in list(_login_attempts):
+        state = _login_attempts[key]
+        if state.blocked_until > now:
+            continue
+        _prune_stale_failures(state, now)
+        if state.blocked_until <= now and not state.failures:
+            _login_attempts.pop(key, None)
+
+
+def _reset_login_rate_limits() -> None:
+    with _login_attempts_lock:
+        _login_attempts.clear()
+
+
+def _ensure_login_allowed(key: tuple[str, str]) -> None:
+    now = time.monotonic()
+    with _login_attempts_lock:
+        state = _login_attempts.get(key)
+        if state is None:
+            return
+        if state.blocked_until > now:
+            retry_after = max(1, math.ceil(state.blocked_until - now))
+            raise AppError(
+                status_code=429,
+                code="TOO_MANY_REQUESTS",
+                message="Too many failed login attempts. Please try again in 5 minutes.",
+                details={"retry_after_seconds": retry_after},
+            )
+        if state.blocked_until > 0.0:
+            _login_attempts.pop(key, None)
+
+
+def _record_login_failure(key: tuple[str, str]) -> None:
+    now = time.monotonic()
+    with _login_attempts_lock:
+        if len(_login_attempts) >= _MAX_TRACKED_KEYS:
+            _prune_expired_entries(now)
+        state = _login_attempts.setdefault(key, _LoginAttemptState())
+        _prune_stale_failures(state, now)
+        state.failures.append(now)
+        if len(state.failures) >= _MAX_LOGIN_FAILURES:
+            state.blocked_until = now + _LOGIN_BLOCK_SECONDS
+            state.failures.clear()
+
+
+def _clear_login_failures(key: tuple[str, str]) -> None:
+    with _login_attempts_lock:
+        _login_attempts.pop(key, None)
+
 
 def _attach_session_cookie(
     response: Response,
@@ -66,18 +148,26 @@ def _attach_session_cookie(
 @router.post("/login", response_model=AuthSessionResponse)
 def login(
     body: LoginRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthSessionResponse:
     """Authenticate with email or employee ID and password."""
-    session_res = authenticate_user(
-        db=db,
-        identifier=body.identifier,
-        password=body.password,
-        remember_me=body.remember_me,
-        settings=settings,
-    )
+    attempt_key = _login_attempt_key(body.identifier, request)
+    _ensure_login_allowed(attempt_key)
+    try:
+        session_res = authenticate_user(
+            db=db,
+            identifier=body.identifier,
+            password=body.password,
+            remember_me=body.remember_me,
+            settings=settings,
+        )
+    except AppError:
+        _record_login_failure(attempt_key)
+        raise
+    _clear_login_failures(attempt_key)
     _attach_session_cookie(response, session_res, body.remember_me, settings)
     return session_res
 

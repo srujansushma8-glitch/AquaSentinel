@@ -17,6 +17,7 @@ from .models import (
     NetworkTopology,
     PrioritizationRequest,
     PrioritizationResult,
+    RankedIncident,
     ScenarioName,
     SimulationRequest,
     SimulationResult,
@@ -146,6 +147,33 @@ def get_demo_pipeline(
         }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+def _scaled_scores_and_ranks(
+    ranked_incidents: list[RankedIncident],
+    metric_by_id: dict[str, float],
+) -> tuple[dict[str, float], dict[str, int]]:
+    """Scale each incident's comparison metric to [1.0, 100.0] and assign 1-based ranks."""
+    max_val = max(metric_by_id.values(), default=1.0)
+    denom = max(1e-6, max_val)
+    scores = {
+        inc.incident_id: round(
+            min(100.0, max(1.0, (metric_by_id[inc.incident_id] / denom) * 100.0)),
+            1,
+        )
+        for inc in ranked_incidents
+    }
+    ranks = {
+        inc.incident_id: r_idx
+        for r_idx, inc in enumerate(
+            sorted(
+                ranked_incidents,
+                key=lambda item: (-metric_by_id[item.incident_id], item.rank),
+            ),
+            start=1,
+        )
+    }
+    return scores, ranks
 
 
 @app.get("/snapshot")
@@ -278,41 +306,17 @@ def get_adapter_snapshot(
     priorities_out = []
     recommendations_out = []
     alert_map = {a.incident_id: a for a in det.alerts}
-    max_loss_lps = max((inc.estimated_loss_lps for inc in prio.ranked_incidents), default=1.0)
-    flow_loss_scores = {
-        inc.incident_id: round(
-            min(100.0, max(1.0, (inc.estimated_loss_lps / max(1e-6, max_loss_lps)) * 100.0)),
-            1,
-        )
-        for inc in prio.ranked_incidents
-    }
-    severity_scores = {
-        inc.incident_id: round(
-            min(100.0, max(1.0, alert_map[inc.incident_id].leak_likelihood * 100.0)),
-            1,
-        )
-        for inc in prio.ranked_incidents
-    }
-    flow_loss_ranks = {
-        inc.incident_id: r_idx
-        for r_idx, inc in enumerate(
-            sorted(
-                prio.ranked_incidents,
-                key=lambda item: (-item.estimated_loss_lps, item.rank),
-            ),
-            start=1,
-        )
-    }
-    severity_ranks = {
-        inc.incident_id: r_idx
-        for r_idx, inc in enumerate(
-            sorted(
-                prio.ranked_incidents,
-                key=lambda item: (-alert_map[item.incident_id].leak_likelihood, item.rank),
-            ),
-            start=1,
-        )
-    }
+    flow_loss_scores, flow_loss_ranks = _scaled_scores_and_ranks(
+        prio.ranked_incidents,
+        {inc.incident_id: inc.estimated_loss_lps for inc in prio.ranked_incidents},
+    )
+    severity_scores, severity_ranks = _scaled_scores_and_ranks(
+        prio.ranked_incidents,
+        {
+            inc.incident_id: abs(alert_map[inc.incident_id].pressure_residual_m)
+            for inc in prio.ranked_incidents
+        },
+    )
 
     for inc in prio.ranked_incidents:
         alert = alert_map[inc.incident_id]

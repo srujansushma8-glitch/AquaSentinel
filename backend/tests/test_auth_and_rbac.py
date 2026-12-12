@@ -2,11 +2,22 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.core.security import hash_password, verify_password
 from app.main import create_app
+from app.routers import auth as auth_router
+
+
+@pytest.fixture(autouse=True)
+def _clear_login_rate_limits() -> Iterator[None]:
+    auth_router._reset_login_rate_limits()
+    yield
+    auth_router._reset_login_rate_limits()
 
 
 def _login_headers(tc: TestClient, identifier: str, password: str, remember_me: bool = False) -> dict[str, str]:
@@ -199,3 +210,85 @@ def test_forgot_and_reset_password_and_admin_user_provisioning(
         assert old_login.status_code == 401
         new_h = _login_headers(tc, "AS-WRD-001", "UpdatedPass!2026")
         assert tc.get("/api/auth/me", headers=new_h).status_code == 200
+
+
+def test_login_rate_limit_blocks_6th_attempt_for_5_minutes_per_identifier_and_ip(
+    test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(auth_router.time, "monotonic", lambda: clock["now"])
+
+    app = create_app(test_settings)
+    with (
+        TestClient(app, client=("198.51.100.10", 50000)) as tc_ip1,
+        TestClient(app, client=("198.51.100.11", 50001)) as tc_ip2,
+    ):
+        for attempt in range(5):
+            res = tc_ip1.post(
+                "/api/auth/login",
+                json={"identifier": "AS-ADM-001" if attempt % 2 == 0 else " as-adm-001 ", "password": "bad"},
+            )
+            assert res.status_code == 401, res.text
+
+        blocked_bad = tc_ip1.post(
+            "/api/auth/login",
+            json={"identifier": "AS-ADM-001", "password": "still-bad-password"},
+        )
+        assert blocked_bad.status_code == 429, blocked_bad.text
+        err = blocked_bad.json()["error"]
+        assert err["code"] == "TOO_MANY_REQUESTS"
+        assert err["request_id"] == blocked_bad.headers["X-Request-ID"]
+        assert "timestamp" in err
+        assert err["details"]["retry_after_seconds"] == 300
+
+        blocked_good = tc_ip1.post(
+            "/api/auth/login",
+            json={"identifier": "AS-ADM-001", "password": test_settings.demo_admin_password},
+        )
+        assert blocked_good.status_code == 429, blocked_good.text
+
+        # Same IP with a different identifier and same identifier from a different IP stay allowed
+        other_user = tc_ip1.post(
+            "/api/auth/login",
+            json={"identifier": "AS-ENG-010", "password": test_settings.demo_city_password},
+        )
+        assert other_user.status_code == 200, other_user.text
+
+        other_ip = tc_ip2.post(
+            "/api/auth/login",
+            json={"identifier": "AS-ADM-001", "password": test_settings.demo_admin_password},
+        )
+        assert other_ip.status_code == 200, other_ip.text
+
+        # Still blocked before 5 minutes elapse
+        clock["now"] += 299.0
+        still_blocked = tc_ip1.post(
+            "/api/auth/login",
+            json={"identifier": "AS-ADM-001", "password": "bad"},
+        )
+        assert still_blocked.status_code == 429
+
+        # Unblocked once 5 minutes have passed, and a good login clears failure history
+        clock["now"] += 1.0
+        unblocked = tc_ip1.post(
+            "/api/auth/login",
+            json={"identifier": "AS-ADM-001", "password": test_settings.demo_admin_password},
+        )
+        assert unblocked.status_code == 200, unblocked.text
+
+        for _ in range(5):
+            assert (
+                tc_ip1.post(
+                    "/api/auth/login",
+                    json={"identifier": "AS-ADM-001", "password": "bad"},
+                ).status_code
+                == 401
+            )
+        assert (
+            tc_ip1.post(
+                "/api/auth/login",
+                json={"identifier": "AS-ADM-001", "password": "bad"},
+            ).status_code
+            == 429
+        )

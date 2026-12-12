@@ -10,7 +10,29 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.main import create_app
+import aquasentinel.api as engine_api
 from aquasentinel.api import app as engine_app
+from aquasentinel.models import (
+    AlertEvidence,
+    DetectionResult,
+    DetectionSummary,
+    ImpactContext,
+    LeakAlert,
+    NetworkTopology,
+    NodeInfo,
+    NodeReading,
+    NormalizedFactors,
+    PipeInfo,
+    PipeReading,
+    PrioritizationResult,
+    PriorityWeights,
+    RankedIncident,
+    ScoreBreakdown,
+    SimulationMetadata,
+    SimulationResult,
+    TimestepReading,
+    WardInfo,
+)
 
 
 def _login_headers(tc: TestClient, identifier: str, password: str) -> dict[str, str]:
@@ -84,7 +106,9 @@ def test_live_mode_snapshot_seed_and_ward02_rbac(
             "hydraulic_loss_severity",
         }
         flow_ranks = []
+        flow_scores = []
         sev_ranks = []
+        sev_scores = []
         for prio_item in priorities_body["priorities"]:
             methods = {m["method"]: m for m in prio_item["comparison_methods"]}
             assert set(methods.keys()) == {"equity_weighted", "flow_loss_only", "severity_only"}
@@ -94,9 +118,27 @@ def test_live_mode_snapshot_seed_and_ward02_rbac(
                 assert 0.0 < m["score"] <= 100.0
                 assert 1 <= m["rank"] <= priorities_body["count"]
             flow_ranks.append(methods["flow_loss_only"]["rank"])
+            flow_scores.append(methods["flow_loss_only"]["score"])
             sev_ranks.append(methods["severity_only"]["rank"])
+            sev_scores.append(methods["severity_only"]["score"])
         assert sorted(flow_ranks) == list(range(1, priorities_body["count"] + 1))
         assert sorted(sev_ranks) == list(range(1, priorities_body["count"] + 1))
+        assert max(flow_scores) == 100.0
+        assert max(sev_scores) == 100.0
+        sev_by_rank = sorted(
+            (
+                (m["severity_only"]["rank"], m["severity_only"]["score"])
+                for m in (
+                    {cm["method"]: cm for cm in item["comparison_methods"]}
+                    for item in priorities_body["priorities"]
+                )
+            ),
+            key=lambda pair: pair[0],
+        )
+        assert [score for _, score in sev_by_rank] == sorted(
+            (score for _, score in sev_by_rank),
+            reverse=True,
+        )
 
         sensors_res = tc.get("/api/sensors", headers=admin_h)
         assert sensors_res.status_code == 200, sensors_res.text
@@ -135,3 +177,252 @@ def test_live_mode_snapshot_seed_and_ward02_rbac(
         assert c_sens.status_code == 200, c_sens.text
         assert len(c_sens.json()["nodes"]) > 0
         assert all(n["ward_id"] == "ward-02" for n in c_sens.json()["nodes"])
+
+
+def test_snapshot_severity_only_uses_pressure_residual_over_leak_likelihood(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify severity_only scales abs(pressure_residual_m) to 100 and ignores leak_likelihood order."""
+    topology = NetworkTopology(
+        wards=[
+            WardInfo(
+                ward_id="WARD_1",
+                name="Ward 1",
+                estimated_population=50000,
+                hospitals=1,
+                schools=2,
+                junction_count=1,
+                vulnerability_index=0.6,
+            ),
+            WardInfo(
+                ward_id="WARD_2",
+                name="Ward 2",
+                estimated_population=65000,
+                hospitals=1,
+                schools=3,
+                junction_count=1,
+                vulnerability_index=0.8,
+            ),
+        ],
+        nodes=[
+            NodeInfo(
+                node_id="J-1",
+                node_type="junction",
+                ward_id="WARD_1",
+                x=100.0,
+                y=100.0,
+                elevation_m=900.0,
+                base_demand_lps=4.0,
+                estimated_people_served=12000,
+                hospitals_served=1,
+                schools_served=1,
+                critical_facilities=[],
+                sensor_health=0.95,
+            ),
+            NodeInfo(
+                node_id="J-2",
+                node_type="junction",
+                ward_id="WARD_2",
+                x=200.0,
+                y=200.0,
+                elevation_m=905.0,
+                base_demand_lps=5.0,
+                estimated_people_served=15000,
+                hospitals_served=1,
+                schools_served=1,
+                critical_facilities=[],
+                sensor_health=0.96,
+            ),
+        ],
+        pipes=[
+            PipeInfo(
+                pipe_id="P-1",
+                start_node="J-1",
+                end_node="J-2",
+                ward_id="WARD_1",
+                length_m=150.0,
+                diameter_mm=250.0,
+                material="HDPE",
+                age_years=10,
+                roughness_hw=130.0,
+            ),
+        ],
+        valves=[],
+    )
+    sim = SimulationResult(
+        metadata=SimulationMetadata(
+            seed=42,
+            node_count=15,
+            ward_count=2,
+            duration_hours=12,
+            timestep_minutes=15,
+            total_steps=1,
+            engine="synthetic",
+            synthetic_data_disclaimer="synthetic",
+        ),
+        topology=topology,
+        injected_events={},
+        readings=[
+            TimestepReading(
+                timestamp="2026-01-01T00:00:00Z",
+                step_index=0,
+                nodes={
+                    "J-1": NodeReading(
+                        ward_id="WARD_1",
+                        observed_pressure_m=30.0,
+                        expected_pressure_m=31.5,
+                        observed_demand_lps=4.0,
+                        expected_demand_lps=4.0,
+                        sensor_health=0.95,
+                    ),
+                    "J-2": NodeReading(
+                        ward_id="WARD_2",
+                        observed_pressure_m=24.0,
+                        expected_pressure_m=30.0,
+                        observed_demand_lps=5.0,
+                        expected_demand_lps=5.0,
+                        sensor_health=0.96,
+                    ),
+                },
+                pipes={
+                    "P-1": PipeReading(
+                        ward_id="WARD_1",
+                        observed_flow_lps=15.0,
+                        expected_flow_lps=12.0,
+                        velocity_mps=1.2,
+                    ),
+                },
+            ),
+        ],
+    )
+    ev = AlertEvidence(
+        pressure_z_score=-3.0,
+        flow_z_score=2.5,
+        valve_correlated=False,
+        demand_shift_correlated=False,
+        neighbor_corroboration=0.5,
+        sensor_health=0.95,
+    )
+    det = DetectionResult(
+        summary=DetectionSummary(
+            total_alerts=2,
+            confirmed_incidents=2,
+            suspected_leaks=0,
+            filtered_operational_events=0,
+        ),
+        alerts=[
+            LeakAlert(
+                incident_id="INC-1",
+                target_id="J-1",
+                pipe_id="P-1",
+                ward_id="WARD_1",
+                status="confirmed",
+                leak_likelihood=0.95,
+                sensor_confidence=0.95,
+                estimated_loss_lps=5.0,
+                pressure_residual_m=-1.5,
+                flow_residual_lps=3.0,
+                persistence_steps=4,
+                duration_minutes=60,
+                detected_at_step=0,
+                detected_at_timestamp="2026-01-01T00:00:00Z",
+                reason="Minor drop, high confidence",
+                evidence=ev,
+            ),
+            LeakAlert(
+                incident_id="INC-2",
+                target_id="J-2",
+                pipe_id="P-1",
+                ward_id="WARD_2",
+                status="confirmed",
+                leak_likelihood=0.72,
+                sensor_confidence=0.96,
+                estimated_loss_lps=10.0,
+                pressure_residual_m=-6.0,
+                flow_residual_lps=6.0,
+                persistence_steps=4,
+                duration_minutes=60,
+                detected_at_step=0,
+                detected_at_timestamp="2026-01-01T00:00:00Z",
+                reason="Large drop, lower likelihood",
+                evidence=ev,
+            ),
+        ],
+        filtered_events=[],
+    )
+    prio = PrioritizationResult(
+        weights_used=PriorityWeights(),
+        ranked_incidents=[
+            RankedIncident(
+                rank=1,
+                incident_id="INC-1",
+                ward_id="WARD_1",
+                target_id="J-1",
+                pipe_id="P-1",
+                status="confirmed",
+                priority_score=84.0,
+                estimated_loss_lps=5.0,
+                duration_minutes=60,
+                normalized_factors=NormalizedFactors(R=0.9, I=0.8, W=0.5, D=0.4),
+                score_breakdown=ScoreBreakdown(
+                    R_contribution=31.5,
+                    I_contribution=28.0,
+                    W_contribution=10.0,
+                    D_contribution=4.0,
+                ),
+                impact_context=ImpactContext(
+                    estimated_people_served=12000,
+                    hospitals_affected=1,
+                    schools_affected=1,
+                    critical_facilities=[],
+                    ward_vulnerability_index=0.6,
+                ),
+                recommended_action="Inspect J-1",
+                priority_explanation="High equity weight",
+                detection_reason="Minor drop",
+            ),
+            RankedIncident(
+                rank=2,
+                incident_id="INC-2",
+                ward_id="WARD_2",
+                target_id="J-2",
+                pipe_id="P-1",
+                status="confirmed",
+                priority_score=76.0,
+                estimated_loss_lps=10.0,
+                duration_minutes=60,
+                normalized_factors=NormalizedFactors(R=0.7, I=0.7, W=1.0, D=0.4),
+                score_breakdown=ScoreBreakdown(
+                    R_contribution=24.5,
+                    I_contribution=24.5,
+                    W_contribution=20.0,
+                    D_contribution=4.0,
+                ),
+                impact_context=ImpactContext(
+                    estimated_people_served=15000,
+                    hospitals_affected=1,
+                    schools_affected=1,
+                    critical_facilities=[],
+                    ward_vulnerability_index=0.8,
+                ),
+                recommended_action="Inspect J-2",
+                priority_explanation="Larger physical drop",
+                detection_reason="Large drop",
+            ),
+        ],
+    )
+
+    monkeypatch.setattr(engine_api, "run_simulation", lambda req: sim)
+    monkeypatch.setattr(engine_api, "analyze_simulation", lambda s: det)
+    monkeypatch.setattr(engine_api, "prioritize_incidents", lambda a, t: prio)
+
+    res = TestClient(engine_app).get("/snapshot")
+    assert res.status_code == 200, res.text
+    by_id = {
+        item["incident_id"]: {m["method"]: m for m in item["comparison_methods"]}
+        for item in res.json()["priorities"]
+    }
+    assert by_id["INC-2"]["severity_only"]["score"] == 100.0
+    assert by_id["INC-2"]["severity_only"]["rank"] == 1
+    assert by_id["INC-1"]["severity_only"]["score"] == 25.0
+    assert by_id["INC-1"]["severity_only"]["rank"] == 2
