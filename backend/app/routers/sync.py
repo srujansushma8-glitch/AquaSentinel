@@ -19,6 +19,79 @@ from app.services.sync_service import get_or_init_sync_state, process_sync_batch
 
 router = APIRouter(prefix="/api", tags=["Offline Synchronization"])
 
+_SYNC_PRIVILEGED_ROLES = frozenset({"system_admin", "city_engineer"})
+_SYNC_SCOPED_ROLES = frozenset({"ward_engineer", "field_crew"})
+
+
+def _authorize_sync_request(
+    db: Session,
+    payload: SyncPushRequest,
+    current_user: User,
+) -> None:
+    """Enforce RBAC on sync connectivity transitions, event types, and incident scope."""
+    if current_user.role in _SYNC_PRIVILEGED_ROLES:
+        return
+
+    if current_user.role not in _SYNC_SCOPED_ROLES:
+        raise AppError(
+            status_code=403,
+            code="FORBIDDEN",
+            message="Insufficient permissions to execute synchronization.",
+        )
+
+    if payload.connectivity_action != "sync":
+        raise AppError(
+            status_code=403,
+            code="FORBIDDEN",
+            message="Only system administrators and city engineers may change connectivity mode.",
+        )
+
+    for evt in payload.events:
+        if evt.event_type != "incident_acknowledge":
+            raise AppError(
+                status_code=403,
+                code="FORBIDDEN",
+                message=f"Only system administrators and city engineers may submit '{evt.event_type}' events.",
+            )
+
+        inc_id = str(evt.payload.get("incident_id", "")).strip()
+        inc = db.get(Incident, inc_id) if inc_id else None
+
+        if current_user.role == "ward_engineer":
+            if not current_user.assigned_ward_id:
+                raise AppError(
+                    status_code=403,
+                    code="FORBIDDEN",
+                    message="Account has no assigned ward scope.",
+                )
+            if inc is not None and inc.ward_id != current_user.assigned_ward_id:
+                raise AppError(
+                    status_code=403,
+                    code="FORBIDDEN",
+                    message="Cannot acknowledge incidents outside your assigned ward.",
+                )
+            continue
+
+        if not current_user.assigned_team_id:
+            raise AppError(
+                status_code=403,
+                code="FORBIDDEN",
+                message="Account has no assigned repair team scope.",
+            )
+        if inc is not None:
+            assigned = db.scalar(
+                select(RepairRecommendation).where(
+                    RepairRecommendation.incident_id == inc.id,
+                    RepairRecommendation.team_id == current_user.assigned_team_id,
+                )
+            )
+            if assigned is None:
+                raise AppError(
+                    status_code=403,
+                    code="FORBIDDEN",
+                    message="Crew can only update incidents assigned to their team.",
+                )
+
 
 @router.post("/sync", response_model=SyncResponse)
 def sync_events(
@@ -28,32 +101,7 @@ def sync_events(
     settings: Settings = Depends(get_settings),
 ) -> SyncResponse:
     """Ingest buffered events idempotently with RBAC validation on mutated incidents."""
-    if current_user.role in ("ward_engineer", "field_crew"):
-        for evt in payload.events:
-            if evt.event_type == "incident_acknowledge":
-                inc_id = str(evt.payload.get("incident_id", ""))
-                inc = db.get(Incident, inc_id)
-                if inc is not None:
-                    if current_user.role == "ward_engineer" and inc.ward_id != current_user.assigned_ward_id:
-                        raise AppError(
-                            status_code=403,
-                            code="FORBIDDEN",
-                            message="Cannot acknowledge incidents outside your assigned ward.",
-                        )
-                    if current_user.role == "field_crew":
-                        assigned = db.scalar(
-                            select(RepairRecommendation).where(
-                                RepairRecommendation.incident_id == inc.id,
-                                RepairRecommendation.team_id == current_user.assigned_team_id,
-                            )
-                        )
-                        if assigned is None:
-                            raise AppError(
-                                status_code=403,
-                                code="FORBIDDEN",
-                                message="Crew can only update incidents assigned to their team.",
-                            )
-
+    _authorize_sync_request(db, payload, current_user)
     return process_sync_batch(db, payload, default_data_source=settings.data_source)
 
 

@@ -264,7 +264,11 @@ def request_password_reset(
 
     return ForgotPasswordResponse(
         message=generic_msg,
-        simulated_reset_token=raw_token if settings.env != "production" else None,
+        simulated_reset_token=(
+            raw_token
+            if settings.expose_reset_token and settings.env != "production"
+            else None
+        ),
     )
 
 

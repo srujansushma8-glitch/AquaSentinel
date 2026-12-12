@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     srujan_engine_url: str = ""
     seed_on_startup: bool = True
     enable_demo_auth: bool = True
+    expose_reset_token: bool = False
     session_ttl_hours: int = 8
     remember_me_ttl_days: int = 14
     demo_admin_password: str = "AquaAdmin!2026"

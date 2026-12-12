@@ -141,12 +141,24 @@ def test_rbac_ward_engineer_and_field_crew_isolation(
         assert upd_forbidden.status_code == 403
 
 
+def test_forgot_password_hides_reset_token_by_default(
+    anon_client: TestClient,
+) -> None:
+    forgot = anon_client.post(
+        "/api/auth/forgot-password",
+        json={"identifier": "ward.eng@aquasentinel.demo"},
+    )
+    assert forgot.status_code == 200
+    assert forgot.json()["simulated_reset_token"] is None
+
+
 def test_forgot_and_reset_password_and_admin_user_provisioning(
     test_settings: Settings,
 ) -> None:
-    app = create_app(test_settings)
+    exposed_settings = test_settings.model_copy(update={"expose_reset_token": True})
+    app = create_app(exposed_settings)
     with TestClient(app) as tc:
-        admin_h = _login_headers(tc, "AS-ADM-001", test_settings.demo_admin_password)
+        admin_h = _login_headers(tc, "AS-ADM-001", exposed_settings.demo_admin_password)
 
         # Admin provisions a new Ward 1 engineer
         created = tc.post(

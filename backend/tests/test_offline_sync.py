@@ -6,6 +6,9 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
+from app.main import create_app
+
 
 def _utc_str(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -198,4 +201,216 @@ def test_stale_offline_replay_does_not_overwrite_newer_node_last_seen(client: Te
     sensors_after = client.get("/api/sensors").json()["nodes"]
     target_after = next(n for n in sensors_after if n["id"] == "node-103")
     assert target_after["last_seen_at"] == original_last_seen
+
+
+def _auth_headers(tc: TestClient, identifier: str, password: str) -> dict[str, str]:
+    res = tc.post(
+        "/api/auth/login",
+        json={"identifier": identifier, "password": password, "remember_me": False},
+    )
+    assert res.status_code == 200, res.text
+    return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
+
+def test_sync_rbac_restricts_event_types_scope_and_connectivity(
+    test_settings: Settings,
+) -> None:
+    now = _utc_str(datetime.now(timezone.utc))
+    app = create_app(test_settings)
+    with TestClient(app) as tc:
+        city_h = _auth_headers(tc, "city.eng@aquasentinel.demo", test_settings.demo_city_password)
+        ward_h = _auth_headers(tc, "ward.eng@aquasentinel.demo", test_settings.demo_ward_password)
+        crew_h = _auth_headers(tc, "crew.bravo@aquasentinel.demo", test_settings.demo_crew_password)
+
+        upsert_evt = {
+            "event_id": "evt-rbac-upsert-001",
+            "idempotency_key": "idem-rbac-upsert-001",
+            "event_type": "incident_upsert",
+            "observed_at": now,
+            "sequence_no": 1,
+            "payload": {
+                "id": "inc-2026-999",
+                "node_id": "node-201",
+                "ward_id": "ward-02",
+                "title": "Unauthorized sync upsert",
+                "severity": "high",
+                "leak_likelihood": 0.9,
+                "estimated_loss_lph": 1200.0,
+                "human_impact_score": 85.0,
+            },
+        }
+        reading_evt = {
+            "event_id": "evt-rbac-reading-001",
+            "idempotency_key": "idem-rbac-reading-001",
+            "event_type": "sensor_reading",
+            "observed_at": now,
+            "sequence_no": 2,
+            "payload": {
+                "node_id": "node-201",
+                "flow_lps": 44.0,
+                "pressure_bar": 2.1,
+            },
+        }
+
+        # Field crew cannot push incident_upsert, sensor_reading, or connectivity changes
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=crew_h,
+                json={"client_id": "crew-app", "events": [upsert_evt]},
+            ).status_code
+            == 403
+        )
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=crew_h,
+                json={"client_id": "crew-app", "events": [reading_evt]},
+            ).status_code
+            == 403
+        )
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=crew_h,
+                json={"client_id": "crew-app", "connectivity_action": "go_offline", "events": []},
+            ).status_code
+            == 403
+        )
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=crew_h,
+                json={"client_id": "crew-app", "connectivity_action": "go_online", "events": []},
+            ).status_code
+            == 403
+        )
+
+        # Field crew can acknowledge only incidents assigned to their team
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=crew_h,
+                json={
+                    "client_id": "crew-app",
+                    "events": [
+                        {
+                            "event_id": "evt-crew-ack-other",
+                            "idempotency_key": "idem-crew-ack-other",
+                            "event_type": "incident_acknowledge",
+                            "observed_at": now,
+                            "sequence_no": 3,
+                            "payload": {"incident_id": "inc-2026-001", "status": "acknowledged"},
+                        }
+                    ],
+                },
+            ).status_code
+            == 403
+        )
+        crew_ok = tc.post(
+            "/api/sync",
+            headers=crew_h,
+            json={
+                "client_id": "crew-app",
+                "events": [
+                    {
+                        "event_id": "evt-crew-ack-own",
+                        "idempotency_key": "idem-crew-ack-own",
+                        "event_type": "incident_acknowledge",
+                        "observed_at": now,
+                        "sequence_no": 4,
+                        "payload": {"incident_id": "inc-2026-002", "status": "acknowledged"},
+                    }
+                ],
+            },
+        )
+        assert crew_ok.status_code == 200
+        assert crew_ok.json()["accepted_count"] == 1
+
+        # Ward engineer cannot push non-acknowledge events, change connectivity, or ack other wards
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=ward_h,
+                json={"client_id": "ward-app", "events": [upsert_evt]},
+            ).status_code
+            == 403
+        )
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=ward_h,
+                json={"client_id": "ward-app", "events": [reading_evt]},
+            ).status_code
+            == 403
+        )
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=ward_h,
+                json={"client_id": "ward-app", "connectivity_action": "go_offline", "events": []},
+            ).status_code
+            == 403
+        )
+        assert (
+            tc.post(
+                "/api/sync",
+                headers=ward_h,
+                json={
+                    "client_id": "ward-app",
+                    "events": [
+                        {
+                            "event_id": "evt-ward-ack-other",
+                            "idempotency_key": "idem-ward-ack-other",
+                            "event_type": "incident_acknowledge",
+                            "observed_at": now,
+                            "sequence_no": 5,
+                            "payload": {"incident_id": "inc-2026-001", "status": "acknowledged"},
+                        }
+                    ],
+                },
+            ).status_code
+            == 403
+        )
+        ward_ok = tc.post(
+            "/api/sync",
+            headers=ward_h,
+            json={
+                "client_id": "ward-app",
+                "events": [
+                    {
+                        "event_id": "evt-ward-ack-own",
+                        "idempotency_key": "idem-ward-ack-own",
+                        "event_type": "incident_acknowledge",
+                        "observed_at": now,
+                        "sequence_no": 6,
+                        "payload": {"incident_id": "inc-2026-002", "status": "investigating"},
+                    }
+                ],
+            },
+        )
+        assert ward_ok.status_code == 200
+        assert ward_ok.json()["accepted_count"] == 1
+
+        # City engineer can send non-acknowledge events and toggle connectivity_action
+        city_offline = tc.post(
+            "/api/sync",
+            headers=city_h,
+            json={
+                "client_id": "city-console",
+                "connectivity_action": "go_offline",
+                "events": [reading_evt],
+            },
+        )
+        assert city_offline.status_code == 200
+        assert city_offline.json()["sync_status"]["connectivity_mode"] == "simulated_offline"
+        assert city_offline.json()["accepted_count"] == 1
+
+        city_online = tc.post(
+            "/api/sync",
+            headers=city_h,
+            json={"client_id": "city-console", "connectivity_action": "go_online", "events": []},
+        )
+        assert city_online.status_code == 200
+        assert city_online.json()["sync_status"]["connectivity_mode"] == "online"
 
