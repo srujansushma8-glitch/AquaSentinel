@@ -83,6 +83,20 @@ def test_live_mode_snapshot_seed_and_ward02_rbac(
             "water_scarcity_exposure",
             "hydraulic_loss_severity",
         }
+        flow_ranks = []
+        sev_ranks = []
+        for prio_item in priorities_body["priorities"]:
+            methods = {m["method"]: m for m in prio_item["comparison_methods"]}
+            assert set(methods.keys()) == {"equity_weighted", "flow_loss_only", "severity_only"}
+            assert methods["equity_weighted"]["score"] == prio_item["priority_score"]
+            assert methods["equity_weighted"]["rank"] == prio_item["priority_rank"]
+            for m in prio_item["comparison_methods"]:
+                assert 0.0 < m["score"] <= 100.0
+                assert 1 <= m["rank"] <= priorities_body["count"]
+            flow_ranks.append(methods["flow_loss_only"]["rank"])
+            sev_ranks.append(methods["severity_only"]["rank"])
+        assert sorted(flow_ranks) == list(range(1, priorities_body["count"] + 1))
+        assert sorted(sev_ranks) == list(range(1, priorities_body["count"] + 1))
 
         sensors_res = tc.get("/api/sensors", headers=admin_h)
         assert sensors_res.status_code == 200, sensors_res.text

@@ -40,25 +40,26 @@ export function PriorityAnalysisPanel() {
     });
   }, [priorities]);
 
+  const isAquaModel = activeItem?.scoring_model === "aquasentinel-equity-v1";
   const breakdownBars = activeItem
     ? [
         {
-          label: "Vulnerable Population",
+          label: isAquaModel ? "Human Impact" : "Vulnerable Population",
           value: activeItem.equity_breakdown.vulnerable_population_score,
           color: "#00d4ff",
         },
         {
-          label: "Critical Facilities",
+          label: isAquaModel ? "Detection Reliability" : "Critical Facilities",
           value: activeItem.equity_breakdown.critical_facilities_score,
           color: "#38bdf8",
         },
         {
-          label: "Water Scarcity Exposure",
+          label: isAquaModel ? "Duration" : "Water Scarcity Exposure",
           value: activeItem.equity_breakdown.water_scarcity_exposure,
           color: "#2563eb",
         },
         {
-          label: "Hydraulic Loss Severity",
+          label: isAquaModel ? "Water Loss" : "Hydraulic Loss Severity",
           value: activeItem.equity_breakdown.hydraulic_loss_severity,
           color: "#f59e0b",
         },

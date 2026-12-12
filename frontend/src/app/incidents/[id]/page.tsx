@@ -238,10 +238,34 @@ function IncidentDossierContent() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { k: "Vulnerable Pop", v: detail.priority.equity_breakdown.vulnerable_population_score },
-                    { k: "Critical Facilities", v: detail.priority.equity_breakdown.critical_facilities_score },
-                    { k: "Scarcity Exposure", v: detail.priority.equity_breakdown.water_scarcity_exposure },
-                    { k: "Loss Severity", v: detail.priority.equity_breakdown.hydraulic_loss_severity },
+                    {
+                      k:
+                        detail.priority.scoring_model === "aquasentinel-equity-v1"
+                          ? "Human Impact"
+                          : "Vulnerable Pop",
+                      v: detail.priority.equity_breakdown.vulnerable_population_score,
+                    },
+                    {
+                      k:
+                        detail.priority.scoring_model === "aquasentinel-equity-v1"
+                          ? "Detection Reliability"
+                          : "Critical Facilities",
+                      v: detail.priority.equity_breakdown.critical_facilities_score,
+                    },
+                    {
+                      k:
+                        detail.priority.scoring_model === "aquasentinel-equity-v1"
+                          ? "Duration"
+                          : "Scarcity Exposure",
+                      v: detail.priority.equity_breakdown.water_scarcity_exposure,
+                    },
+                    {
+                      k:
+                        detail.priority.scoring_model === "aquasentinel-equity-v1"
+                          ? "Water Loss"
+                          : "Loss Severity",
+                      v: detail.priority.equity_breakdown.hydraulic_loss_severity,
+                    },
                   ].map((factor) => (
                     <div
                       key={factor.k}

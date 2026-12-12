@@ -278,6 +278,41 @@ def get_adapter_snapshot(
     priorities_out = []
     recommendations_out = []
     alert_map = {a.incident_id: a for a in det.alerts}
+    max_loss_lps = max((inc.estimated_loss_lps for inc in prio.ranked_incidents), default=1.0)
+    flow_loss_scores = {
+        inc.incident_id: round(
+            min(100.0, max(1.0, (inc.estimated_loss_lps / max(1e-6, max_loss_lps)) * 100.0)),
+            1,
+        )
+        for inc in prio.ranked_incidents
+    }
+    severity_scores = {
+        inc.incident_id: round(
+            min(100.0, max(1.0, alert_map[inc.incident_id].leak_likelihood * 100.0)),
+            1,
+        )
+        for inc in prio.ranked_incidents
+    }
+    flow_loss_ranks = {
+        inc.incident_id: r_idx
+        for r_idx, inc in enumerate(
+            sorted(
+                prio.ranked_incidents,
+                key=lambda item: (-item.estimated_loss_lps, item.rank),
+            ),
+            start=1,
+        )
+    }
+    severity_ranks = {
+        inc.incident_id: r_idx
+        for r_idx, inc in enumerate(
+            sorted(
+                prio.ranked_incidents,
+                key=lambda item: (-alert_map[item.incident_id].leak_likelihood, item.rank),
+            ),
+            start=1,
+        )
+    }
 
     for inc in prio.ranked_incidents:
         alert = alert_map[inc.incident_id]
@@ -335,7 +370,19 @@ def get_adapter_snapshot(
                         "label": "AquaSentinel Equity Model",
                         "score": inc.priority_score,
                         "rank": inc.rank,
-                    }
+                    },
+                    {
+                        "method": "flow_loss_only",
+                        "label": "Volume Loss Only",
+                        "score": flow_loss_scores[inc.incident_id],
+                        "rank": flow_loss_ranks[inc.incident_id],
+                    },
+                    {
+                        "method": "severity_only",
+                        "label": "Hydraulic Severity Only",
+                        "score": severity_scores[inc.incident_id],
+                        "rank": severity_ranks[inc.incident_id],
+                    },
                 ],
                 "computed_at": now_iso,
                 "data_source": "srujan_engine",
