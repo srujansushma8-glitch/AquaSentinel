@@ -214,6 +214,7 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
                         <p style={{ color: "var(--text-secondary)" }}>
                           Skill Match: {(rec.skill_match_score * 100).toFixed(0)}% · Distance:{" "}
                           {rec.distance_km} km · ETA ~{rec.estimated_eta_min} min
+                          {rec.data_source === "srujan_engine" ? " (Estimated (demo))" : ""}
                         </p>
                         <p style={{ color: "var(--text-muted)" }}>{rec.rationale}</p>
                       </div>

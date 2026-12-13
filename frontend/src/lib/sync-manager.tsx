@@ -474,14 +474,21 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   // Initial load + reload when authenticated user changes
   useEffect(() => {
     if (authLoading) return;
-    if (!isAuthenticated) {
-      setBundle(null);
-      setErrorMessage(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    void refreshRef.current();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (!isAuthenticated) {
+        setBundle(null);
+        setErrorMessage(null);
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      void refreshRef.current();
+    });
+    return () => {
+      active = false;
+    };
   }, [authLoading, isAuthenticated, user?.id]);
 
   // Browser online/offline listeners + auto-reconnect probe

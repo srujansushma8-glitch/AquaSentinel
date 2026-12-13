@@ -61,7 +61,9 @@ export function OverviewCards() {
       value: avgEtaMinutes !== null ? `${avgEtaMinutes} min` : "—",
       sub:
         recs.length > 0
-          ? `Mean crew advisory ETA across ${recs.length} route(s) (DEMO)`
+          ? recs.some((item) => item.data_source === "srujan_engine")
+            ? `Mean crew ETA across ${recs.length} route(s) · Estimated (demo)`
+            : `Mean crew advisory ETA across ${recs.length} route(s) (DEMO)`
           : "No active dispatch ETAs",
       icon: ClockCountdown,
       accent: "#B45309",

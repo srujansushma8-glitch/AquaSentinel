@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -32,7 +32,7 @@ function IncidentDossierContent() {
   const [actionBusy, setActionBusy] = useState(false);
   const [actionNote, setActionNote] = useState<string | null>(null);
 
-  const loadDossier = async () => {
+  const loadDossier = useCallback(async () => {
     if (!incidentId) return;
     setLoading(true);
     setError(null);
@@ -48,11 +48,19 @@ function IncidentDossierContent() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [incidentId]);
 
   useEffect(() => {
-    void loadDossier();
-  }, [incidentId]);
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        void loadDossier();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadDossier]);
 
   const handleStatusUpdate = async (status: "in_progress" | "resolved") => {
     if (!incidentId) return;
@@ -302,8 +310,13 @@ function IncidentDossierContent() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-[#06264B]">{rec.team_name}</span>
-                        <span className="text-xs font-mono font-semibold text-[#1675D1]">
+                        <span className="text-xs font-mono font-semibold text-[#1675D1] text-right">
                           ETA {rec.estimated_eta_min} min
+                          {rec.data_source === "srujan_engine" && (
+                            <span className="block text-[10px] font-sans font-normal text-[#627D98]">
+                              Estimated (demo)
+                            </span>
+                          )}
                         </span>
                       </div>
                       <p className="text-xs text-[#334E68]">{rec.rationale}</p>

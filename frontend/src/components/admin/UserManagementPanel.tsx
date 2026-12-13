@@ -35,9 +35,16 @@ export function UserManagementPanel() {
   }, []);
 
   useEffect(() => {
-    if (user?.role === "system_admin") {
-      void loadUsers();
-    }
+    if (user?.role !== "system_admin") return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        void loadUsers();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadUsers, user?.role]);
 
   if (user?.role !== "system_admin") {

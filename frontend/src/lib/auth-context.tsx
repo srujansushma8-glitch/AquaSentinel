@@ -67,7 +67,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshUser();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        void refreshUser();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [refreshUser]);
 
   const login = useCallback(

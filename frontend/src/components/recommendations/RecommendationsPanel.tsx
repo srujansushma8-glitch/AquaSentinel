@@ -165,6 +165,11 @@ export function RecommendationsPanel() {
                   <span className="mt-0.5 block font-bold tabular-nums text-[#06264B]">
                     {(rec.skill_match_score * 100).toFixed(0)}%
                   </span>
+                  {rec.data_source === "srujan_engine" && (
+                    <span className="mt-0.5 block text-[10px]" style={{ color: "var(--text-muted)" }}>
+                      Estimated (demo)
+                    </span>
+                  )}
                 </div>
 
                 <div
@@ -178,6 +183,11 @@ export function RecommendationsPanel() {
                   <span className="mt-0.5 block font-bold tabular-nums text-[#06264B]">
                     {rec.distance_km.toFixed(1)} km
                   </span>
+                  {rec.data_source === "srujan_engine" && (
+                    <span className="mt-0.5 block text-[10px]" style={{ color: "var(--text-muted)" }}>
+                      Estimated (demo)
+                    </span>
+                  )}
                 </div>
 
                 <div
@@ -191,6 +201,11 @@ export function RecommendationsPanel() {
                   <span className="mt-0.5 block font-bold tabular-nums text-[#06264B]">
                     {rec.estimated_eta_min} min
                   </span>
+                  {rec.data_source === "srujan_engine" && (
+                    <span className="mt-0.5 block text-[10px]" style={{ color: "var(--text-muted)" }}>
+                      Estimated (demo)
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

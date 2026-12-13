@@ -96,7 +96,15 @@ function LoginContent() {
   }, []);
 
   useEffect(() => {
-    void loadDemoAccounts();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        void loadDemoAccounts();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadDemoAccounts]);
 
   const validateIdentifier = (val: string) => {

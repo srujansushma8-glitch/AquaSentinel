@@ -48,7 +48,6 @@ function WordToken({
 
   useEffect(() => {
     if (reducedMotion) {
-      setLit(true);
       return;
     }
     const el = ref.current;
@@ -78,7 +77,7 @@ function WordToken({
       ref={ref}
       className="inline-block transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
       style={{
-        opacity: lit ? 1 : 0.28,
+        opacity: reducedMotion || lit ? 1 : 0.28,
         color: accent ? "#00D4FF" : "#FFFFFF",
       }}
     >

@@ -402,6 +402,11 @@ function DashboardContent() {
                       </div>
                       <div className="text-right shrink-0 font-mono text-xs font-semibold text-[#1675D1]">
                         {rec.estimated_eta_min} min ETA
+                        {rec.data_source === "srujan_engine" && (
+                          <span className="block text-[10px] font-sans font-normal text-[#627D98]">
+                            Estimated (demo)
+                          </span>
+                        )}
                       </div>
                     </div>
                   ))
