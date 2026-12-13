@@ -75,6 +75,8 @@ def list_sensors(
     data_source: str,
     ward_id: str | None = None,
     status: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
 ) -> SensorsResponse:
     """Return pipeline nodes, connections, and each node's latest reading without N+1 queries."""
     ward_names = dict(db.execute(select(Ward.id, Ward.name)).all())
@@ -170,6 +172,17 @@ def list_sensors(
         offline_nodes=sum(1 for n in node_outs if n.sensor_status == "offline"),
         suspected_leak_nodes=sum(1 for n in node_outs if n.has_active_leak),
     )
+
+    if offset > 0 or limit is not None:
+        end = offset + limit if limit is not None else None
+        paged_nodes = node_outs[offset:end]
+        paged_ids = {n.id for n in paged_nodes}
+        filtered_edges = [
+            e
+            for e in filtered_edges
+            if e.from_node_id in paged_ids and e.to_node_id in paged_ids
+        ]
+        node_outs = paged_nodes
 
     return SensorsResponse(
         data_source=data_source,

@@ -18,48 +18,73 @@ router = APIRouter(prefix="/api", tags=["Recommendations"])
 
 @router.get("/recommendations", response_model=RecommendationsResponse)
 def get_recommendations(
-    incident_id: str | None = Query(default=None),
+    incident_id: str | None = Query(default=None, max_length=64),
+    ward_id: str | None = Query(default=None, max_length=64),
+    team_id: str | None = Query(default=None, max_length=64),
+    limit: int | None = Query(default=None, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> RecommendationsResponse:
     """Return advisory repair crew recommendations scoped by role."""
-    res = list_recommendations(db, settings.data_source, incident_id=incident_id)
-
-    if current_user.role == "ward_engineer" and current_user.assigned_ward_id:
-        inc_wards = {
-            row.id: row.ward_id
-            for row in db.query(Incident.id, Incident.ward_id).all()
-        }
-        if incident_id and inc_wards.get(incident_id) != current_user.assigned_ward_id:
+    scoped_ward = ward_id
+    if current_user.role == "ward_engineer":
+        if not current_user.assigned_ward_id:
+            raise AppError(
+                status_code=403,
+                code="FORBIDDEN",
+                message="Account has no assigned ward scope.",
+            )
+        if ward_id and ward_id != current_user.assigned_ward_id:
             raise AppError(
                 status_code=403,
                 code="FORBIDDEN",
                 message="Cannot view repair advisories outside your assigned ward.",
             )
-        filtered = [
-            rec
-            for rec in res.recommendations
-            if inc_wards.get(rec.incident_id) == current_user.assigned_ward_id
-        ]
-        res.recommendations = filtered
-        res.count = len(filtered)
+        scoped_ward = current_user.assigned_ward_id
 
-    elif current_user.role == "field_crew":
-        if not current_user.assigned_team_id:
-            res.recommendations = []
-            res.count = 0
-            return res
-        filtered = [
-            rec for rec in res.recommendations if rec.team_id == current_user.assigned_team_id
-        ]
-        if incident_id and not filtered:
+    if current_user.role == "ward_engineer" and incident_id:
+        inc = db.get(Incident, incident_id)
+        if inc is None or inc.ward_id != current_user.assigned_ward_id:
             raise AppError(
                 status_code=403,
                 code="FORBIDDEN",
-                message="Incident is not assigned to your field repair crew.",
+                message="Cannot view repair advisories outside your assigned ward.",
             )
-        res.recommendations = filtered
-        res.count = len(filtered)
+
+    scoped_team = team_id
+    if current_user.role == "field_crew":
+        if not current_user.assigned_team_id:
+            return list_recommendations(
+                db, settings.data_source, incident_id="__none__"
+            )
+        if team_id and team_id != current_user.assigned_team_id:
+            raise AppError(
+                status_code=403,
+                code="FORBIDDEN",
+                message="Cannot view repair advisories for another repair crew.",
+            )
+        scoped_team = current_user.assigned_team_id
+
+    res = list_recommendations(
+        db,
+        settings.data_source,
+        incident_id=incident_id,
+        ward_id=scoped_ward,
+        team_id=scoped_team,
+    )
+
+    if current_user.role == "field_crew" and incident_id and not res.recommendations:
+        raise AppError(
+            status_code=403,
+            code="FORBIDDEN",
+            message="Incident is not assigned to your field repair crew.",
+        )
+
+    if offset > 0 or limit is not None:
+        end = offset + limit if limit is not None else None
+        res.recommendations = res.recommendations[offset:end]
+        res.count = len(res.recommendations)
 
     return res

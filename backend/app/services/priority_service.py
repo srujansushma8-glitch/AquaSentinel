@@ -10,13 +10,28 @@ from app.schemas.priorities import PrioritiesResponse
 from app.services.incident_service import _to_priority_out
 
 
-def list_priorities(db: Session, data_source: str) -> PrioritiesResponse:
+def list_priorities(
+    db: Session,
+    data_source: str,
+    ward_id: str | None = None,
+    severity: str | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+) -> PrioritiesResponse:
     """Return Srujan's ranked priority scores, equity breakdowns, and method comparisons."""
-    rows = db.scalars(
+    stmt = (
         select(IncidentPriority)
         .options(joinedload(IncidentPriority.incident).joinedload(Incident.ward))
         .order_by(IncidentPriority.priority_rank.asc(), IncidentPriority.priority_score.desc())
-    ).all()
+    )
+    if ward_id or severity:
+        stmt = stmt.join(IncidentPriority.incident)
+        if ward_id:
+            stmt = stmt.where(Incident.ward_id == ward_id)
+        if severity:
+            stmt = stmt.where(Incident.severity == severity)
+
+    rows = db.scalars(stmt).all()
 
     items = [
         _to_priority_out(
@@ -29,6 +44,10 @@ def list_priorities(db: Session, data_source: str) -> PrioritiesResponse:
     ]
 
     scoring_model = items[0].scoring_model if items else "srujan-equity-v1"
+    if offset > 0 or limit is not None:
+        end = offset + limit if limit is not None else None
+        items = items[offset:end]
+
     return PrioritiesResponse(
         data_source=data_source,
         scoring_model=scoring_model,

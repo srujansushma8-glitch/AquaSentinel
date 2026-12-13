@@ -110,8 +110,35 @@ cd backend
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
+
+### Database Migrations (Alembic)
+
+AquaSentinel manages SQLite WAL schema revisions with Alembic (`backend/alembic.ini`, `backend/alembic/env.py`, and `backend/alembic/versions/`). FastAPI startup also invokes `init_db()` -> `run_migrations()` automatically.
+
+```powershell
+cd backend
+
+# Upgrade a fresh or pre-existing SQLite database cleanly without dropping rows
+.\.venv\Scripts\python.exe -m alembic upgrade head
+
+# Inspect current revision and migration history
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic history
+
+# Verify ORM models (app/db/models.py) match the latest migration
+.\.venv\Scripts\python.exe -m alembic check
+
+# Create a new migration after editing backend/app/db/models.py
+.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "describe_change"
+
+# Target a custom SQLite path if needed
+.\.venv\Scripts\python.exe -m alembic -x db_url=sqlite:///data/custom.db upgrade head
+```
+
+> **Existing pre-Alembic databases:** Running `alembic upgrade head` against an existing `aquasentinel.db` created prior to Alembic safely creates only missing tables/indexes, preserves all existing records, and stamps `alembic_version` at `0001_initial_schema` (you may also run `alembic stamp 0001_initial_schema` manually).
 
 ### 2. Run Backend Tests
 

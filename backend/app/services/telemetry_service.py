@@ -20,6 +20,7 @@ def list_readings(
     since: datetime | None = None,
     until: datetime | None = None,
     limit: int = 100,
+    offset: int = 0,
 ) -> ReadingsResponse:
     """Return flow and pressure telemetry ordered newest-first by observed_at and sequence_no."""
     stmt = (
@@ -42,7 +43,7 @@ def list_readings(
     if until:
         stmt = stmt.where(SensorReading.observed_at <= until)
 
-    rows = db.execute(stmt.limit(limit)).all()
+    rows = db.execute(stmt.offset(offset).limit(limit)).all()
     items = [
         SensorReadingOut(
             id=reading.id,

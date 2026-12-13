@@ -89,8 +89,20 @@ def list_incidents(
     ward_id: str | None = None,
     severity: str | None = None,
     status: str | None = None,
+    allowed_incident_ids: set[str] | None = None,
+    limit: int | None = None,
+    offset: int = 0,
 ) -> IncidentsListResponse:
     """List incidents joined with ward metadata and Srujan priority rank."""
+    if allowed_incident_ids is not None and not allowed_incident_ids:
+        return IncidentsListResponse(
+            data_source=data_source,
+            count=0,
+            critical_count=0,
+            total_estimated_loss_lph=0.0,
+            incidents=[],
+        )
+
     now = utc_now()
     stmt = (
         select(Incident)
@@ -103,6 +115,8 @@ def list_incidents(
         stmt = stmt.where(Incident.severity == severity)
     if status:
         stmt = stmt.where(Incident.status == status)
+    if allowed_incident_ids is not None:
+        stmt = stmt.where(Incident.id.in_(allowed_incident_ids))
 
     rows = db.scalars(stmt).unique().all()
     items = [
@@ -111,13 +125,19 @@ def list_incidents(
     ]
     items.sort(key=lambda x: (x.priority_rank if x.priority_rank is not None else 9999, -x.human_impact_score))
 
+    critical_count = sum(1 for i in items if i.severity == "critical" and i.status != "resolved")
+    total_loss_lph = round(
+        sum(i.estimated_loss_lph for i in items if i.status != "resolved"), 2
+    )
+    if offset > 0 or limit is not None:
+        end = offset + limit if limit is not None else None
+        items = items[offset:end]
+
     return IncidentsListResponse(
         data_source=data_source,
         count=len(items),
-        critical_count=sum(1 for i in items if i.severity == "critical" and i.status != "resolved"),
-        total_estimated_loss_lph=round(
-            sum(i.estimated_loss_lph for i in items if i.status != "resolved"), 2
-        ),
+        critical_count=critical_count,
+        total_estimated_loss_lph=total_loss_lph,
         incidents=items,
     )
 

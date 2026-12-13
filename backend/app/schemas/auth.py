@@ -3,17 +3,29 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.core.security import RoleName
+
+
+def _clean_non_empty(value: str, field_name: str) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError(f"{field_name} must not be blank.")
+    return cleaned
 
 
 class LoginRequest(BaseModel):
     identifier: str = Field(min_length=2, max_length=128)
     password: str = Field(min_length=1, max_length=256)
     remember_me: bool = False
+
+    @field_validator("identifier")
+    @classmethod
+    def validate_identifier(cls, value: str) -> str:
+        return _clean_non_empty(value, "identifier")
 
 
 class DemoLoginRequest(BaseModel):
@@ -23,10 +35,20 @@ class DemoLoginRequest(BaseModel):
 class ForgotPasswordRequest(BaseModel):
     identifier: str = Field(min_length=2, max_length=128)
 
+    @field_validator("identifier")
+    @classmethod
+    def validate_identifier(cls, value: str) -> str:
+        return _clean_non_empty(value, "identifier")
+
 
 class ResetPasswordRequest(BaseModel):
     token: str = Field(min_length=16, max_length=256)
     new_password: str = Field(min_length=8, max_length=256)
+
+    @field_validator("token")
+    @classmethod
+    def validate_token(cls, value: str) -> str:
+        return _clean_non_empty(value, "token")
 
 
 class UserProfileOut(BaseModel):
@@ -87,6 +109,20 @@ class CreateUserRequest(BaseModel):
     password: str = Field(min_length=8, max_length=256)
     assigned_ward_id: Optional[str] = None
     assigned_team_id: Optional[str] = None
+
+    @field_validator("employee_id", "full_name")
+    @classmethod
+    def validate_non_blank(cls, value: str, info: Any) -> str:
+        return _clean_non_empty(value, str(info.field_name))
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_shape(cls, value: str) -> str:
+        cleaned = _clean_non_empty(value, "email").lower()
+        local, sep, domain = cleaned.partition("@")
+        if not sep or not local or "." not in domain or domain.startswith(".") or domain.endswith("."):
+            raise ValueError("Invalid email address format.")
+        return cleaned
 
 
 class UpdateUserRequest(BaseModel):

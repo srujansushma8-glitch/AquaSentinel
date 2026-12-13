@@ -18,6 +18,8 @@ def list_recommendations(
     db: Session,
     data_source: str,
     incident_id: str | None = None,
+    ward_id: str | None = None,
+    team_id: str | None = None,
 ) -> RecommendationsResponse:
     """Return recommended repair crew matches sorted by priority rank and suitability."""
     stmt = select(RepairRecommendation).options(
@@ -26,6 +28,10 @@ def list_recommendations(
     )
     if incident_id:
         stmt = stmt.where(RepairRecommendation.incident_id == incident_id)
+    if ward_id:
+        stmt = stmt.join(RepairRecommendation.incident).where(Incident.ward_id == ward_id)
+    if team_id:
+        stmt = stmt.where(RepairRecommendation.team_id == team_id)
 
     rows = db.scalars(stmt).all()
     items = [

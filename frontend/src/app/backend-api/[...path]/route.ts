@@ -87,7 +87,9 @@ async function forwardToBackend(
     }
 
     const payload = await upstream.arrayBuffer();
-    return new NextResponse(payload, {
+    const responseBody =
+      upstream.status === 204 || upstream.status === 304 ? null : payload;
+    return new NextResponse(responseBody, {
       status: upstream.status,
       headers: respHeaders,
     });

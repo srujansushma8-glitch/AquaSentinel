@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -107,18 +108,31 @@ def sync_events(
 
 @router.get("/sync/status")
 def get_sync_diagnostics(
+    batches_limit: int = Query(default=10, ge=1, le=100),
+    batches_offset: int = Query(default=0, ge=0),
+    outbox_limit: int = Query(default=25, ge=1, le=200),
+    outbox_offset: int = Query(default=0, ge=0),
     _current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Return sync state, recent batches, and pending outbox items for System Status UI."""
     state = get_or_init_sync_state(db)
-    db.commit()
+    if db.new or db.dirty:
+        try:
+            db.commit()
+        except SQLAlchemyError:
+            db.rollback()
+            raise
 
     recent_batches = db.scalars(
-        select(SyncBatch).order_by(SyncBatch.id.desc()).limit(10)
+        select(SyncBatch).order_by(SyncBatch.id.desc()).offset(batches_offset).limit(batches_limit)
     ).all()
     pending_items = db.scalars(
-        select(SyncOutbox).where(SyncOutbox.status != "synced").order_by(SyncOutbox.id.desc()).limit(25)
+        select(SyncOutbox)
+        .where(SyncOutbox.status != "synced")
+        .order_by(SyncOutbox.id.desc())
+        .offset(outbox_offset)
+        .limit(outbox_limit)
     ).all()
 
     return {

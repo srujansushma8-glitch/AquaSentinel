@@ -9,7 +9,9 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.exc import IntegrityError
+import math
+
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -60,6 +62,41 @@ def get_or_init_sync_state(db: Session) -> SyncState:
     return state
 
 
+_VALID_SENSOR_STATUSES = frozenset(
+    {"normal", "warning", "critical", "online", "degraded", "offline"}
+)
+_VALID_INCIDENT_SEVERITIES = frozenset({"critical", "high", "medium", "low"})
+_VALID_INCIDENT_STATUSES = frozenset({"active", "investigating", "acknowledged", "resolved"})
+
+
+def _require_finite_float(
+    value: Any,
+    field_name: str,
+    *,
+    min_value: float | None = None,
+    max_value: float | None = None,
+) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"{field_name} must be numeric, not boolean.")
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"{field_name} must be a finite number.")
+    if min_value is not None and parsed < min_value:
+        raise ValueError(f"{field_name} must be >= {min_value}.")
+    if max_value is not None and parsed > max_value:
+        raise ValueError(f"{field_name} must be <= {max_value}.")
+    return parsed
+
+
+def _require_int(value: Any, field_name: str, *, min_value: int = 0) -> int:
+    if isinstance(value, bool):
+        raise ValueError(f"{field_name} must be an integer, not boolean.")
+    parsed = int(value)
+    if parsed < min_value:
+        raise ValueError(f"{field_name} must be >= {min_value}.")
+    return parsed
+
+
 def _apply_sensor_reading(
     db: Session,
     event: SyncEventIn,
@@ -74,12 +111,12 @@ def _apply_sensor_reading(
     if node is None:
         raise ValueError(f"Unknown pipeline node '{node_id}'.")
 
-    flow_lps = float(p["flow_lps"])
-    pressure_bar = float(p["pressure_bar"])
-    if flow_lps < 0 or pressure_bar < 0:
-        raise ValueError("flow_lps and pressure_bar must be non-negative.")
+    flow_lps = _require_finite_float(p["flow_lps"], "flow_lps", min_value=0.0)
+    pressure_bar = _require_finite_float(p["pressure_bar"], "pressure_bar", min_value=0.0)
 
-    status = str(p.get("status", "normal"))
+    status = str(p.get("status", "normal")).strip().lower()
+    if status not in _VALID_SENSOR_STATUSES:
+        raise ValueError(f"Invalid sensor_reading status '{status}'.")
     is_abnormal = bool(p.get("is_abnormal", status in {"warning", "critical"}))
     anomaly_reason = p.get("anomaly_reason")
 
@@ -131,6 +168,26 @@ def _apply_incident_upsert(
     )
     src = str(p.get("data_source", data_source))
 
+    title = str(p["title"]).strip()
+    if not title:
+        raise ValueError("incident_upsert payload requires non-empty 'title'.")
+    severity = str(p["severity"]).strip().lower()
+    if severity not in _VALID_INCIDENT_SEVERITIES:
+        raise ValueError(f"Invalid incident severity '{severity}'.")
+    inc_status = str(p.get("status", "active")).strip().lower()
+    if inc_status not in _VALID_INCIDENT_STATUSES:
+        raise ValueError(f"Invalid incident status '{inc_status}'.")
+    leak_likelihood = _require_finite_float(
+        p["leak_likelihood"], "leak_likelihood", min_value=0.0, max_value=1.0
+    )
+    estimated_loss_lph = _require_finite_float(
+        p["estimated_loss_lph"], "estimated_loss_lph", min_value=0.0
+    )
+    human_impact_score = _require_finite_float(
+        p["human_impact_score"], "human_impact_score", min_value=0.0, max_value=100.0
+    )
+    affected_population = _require_int(p.get("affected_population", 0), "affected_population", min_value=0)
+
     existing = db.get(Incident, inc_id)
     if existing is None:
         existing = Incident(
@@ -139,13 +196,13 @@ def _apply_incident_upsert(
             node_id=node_id,
             edge_id=p.get("edge_id"),
             ward_id=ward_id,
-            title=str(p["title"]),
-            severity=str(p["severity"]),
-            status=str(p.get("status", "active")),
-            leak_likelihood=float(p["leak_likelihood"]),
-            estimated_loss_lph=float(p["estimated_loss_lph"]),
-            human_impact_score=float(p["human_impact_score"]),
-            affected_population=int(p.get("affected_population", 0)),
+            title=title,
+            severity=severity,
+            status=inc_status,
+            leak_likelihood=leak_likelihood,
+            estimated_loss_lph=estimated_loss_lph,
+            human_impact_score=human_impact_score,
+            affected_population=affected_population,
             started_at=started_at,
             updated_at=event.observed_at,
             resolved_at=resolved_at,
@@ -154,19 +211,13 @@ def _apply_incident_upsert(
         db.add(existing)
     else:
         if event.observed_at >= existing.updated_at:
-            existing.title = str(p.get("title", existing.title))
-            existing.severity = str(p.get("severity", existing.severity))
-            existing.status = str(p.get("status", existing.status))
-            existing.leak_likelihood = float(p.get("leak_likelihood", existing.leak_likelihood))
-            existing.estimated_loss_lph = float(
-                p.get("estimated_loss_lph", existing.estimated_loss_lph)
-            )
-            existing.human_impact_score = float(
-                p.get("human_impact_score", existing.human_impact_score)
-            )
-            existing.affected_population = int(
-                p.get("affected_population", existing.affected_population)
-            )
+            existing.title = str(p.get("title", existing.title)).strip() or existing.title
+            existing.severity = severity
+            existing.status = inc_status
+            existing.leak_likelihood = leak_likelihood
+            existing.estimated_loss_lph = estimated_loss_lph
+            existing.human_impact_score = human_impact_score
+            existing.affected_population = affected_population
             existing.updated_at = event.observed_at
             existing.resolved_at = resolved_at
             existing.data_source = src
@@ -202,29 +253,40 @@ def _apply_priority_update(
     src = str(p.get("data_source", data_source))
     existing = db.scalar(select(IncidentPriority).where(IncidentPriority.incident_id == inc_id))
 
+    if not isinstance(p["equity_breakdown"], dict):
+        raise ValueError("priority_update 'equity_breakdown' must be an object.")
+    comparison_methods = p.get("comparison_methods", [])
+    if not isinstance(comparison_methods, list):
+        raise ValueError("priority_update 'comparison_methods' must be a list.")
+    priority_score = _require_finite_float(p["priority_score"], "priority_score", min_value=0.0)
+    priority_rank = _require_int(p["priority_rank"], "priority_rank", min_value=1)
+    rationale = str(p["rationale"]).strip()
+    if not rationale:
+        raise ValueError("priority_update payload requires non-empty 'rationale'.")
+
     breakdown_json = json.dumps(p["equity_breakdown"])
-    comparison_json = json.dumps(p.get("comparison_methods", []))
+    comparison_json = json.dumps(comparison_methods)
 
     if existing is None:
         db.add(
             IncidentPriority(
                 incident_id=inc_id,
-                priority_score=float(p["priority_score"]),
-                priority_rank=int(p["priority_rank"]),
+                priority_score=priority_score,
+                priority_rank=priority_rank,
                 scoring_model=str(p.get("scoring_model", "srujan-equity-v1")),
                 equity_breakdown_json=breakdown_json,
-                rationale=str(p["rationale"]),
+                rationale=rationale,
                 comparison_methods_json=comparison_json,
                 computed_at=computed_at,
                 data_source=src,
             )
         )
     elif computed_at >= existing.computed_at:
-        existing.priority_score = float(p["priority_score"])
-        existing.priority_rank = int(p["priority_rank"])
+        existing.priority_score = priority_score
+        existing.priority_rank = priority_rank
         existing.scoring_model = str(p.get("scoring_model", existing.scoring_model))
         existing.equity_breakdown_json = breakdown_json
-        existing.rationale = str(p["rationale"])
+        existing.rationale = rationale
         existing.comparison_methods_json = comparison_json
         existing.computed_at = computed_at
         existing.data_source = src
@@ -242,6 +304,16 @@ def _apply_recommendation_upsert(
     if not rec_id or not inc_id or db.get(Incident, inc_id) is None:
         raise ValueError("recommendation_upsert requires valid 'id' and existing 'incident_id'.")
 
+    team_id = str(p["team_id"]).strip()
+    team_name = str(p["team_name"]).strip()
+    if not team_id or not team_name:
+        raise ValueError("recommendation_upsert requires non-empty 'team_id' and 'team_name'.")
+    skill_match_score = _require_finite_float(
+        p["skill_match_score"], "skill_match_score", min_value=0.0, max_value=1.0
+    )
+    distance_km = _require_finite_float(p["distance_km"], "distance_km", min_value=0.0)
+    estimated_eta_min = _require_int(p["estimated_eta_min"], "estimated_eta_min", min_value=0)
+
     src = str(p.get("data_source", data_source))
     existing = db.get(RepairRecommendation, rec_id)
     if existing is None:
@@ -249,13 +321,13 @@ def _apply_recommendation_upsert(
             RepairRecommendation(
                 id=rec_id,
                 incident_id=inc_id,
-                team_id=str(p["team_id"]),
-                team_name=str(p["team_name"]),
+                team_id=team_id,
+                team_name=team_name,
                 specialty=str(p["specialty"]),
                 availability_status=str(p["availability_status"]),
-                skill_match_score=float(p["skill_match_score"]),
-                distance_km=float(p["distance_km"]),
-                estimated_eta_min=int(p["estimated_eta_min"]),
+                skill_match_score=skill_match_score,
+                distance_km=distance_km,
+                estimated_eta_min=estimated_eta_min,
                 rationale=str(p["rationale"]),
                 advisory_only=True,
                 created_at=event.observed_at,
@@ -264,9 +336,20 @@ def _apply_recommendation_upsert(
         )
     else:
         existing.availability_status = str(p.get("availability_status", existing.availability_status))
-        existing.skill_match_score = float(p.get("skill_match_score", existing.skill_match_score))
-        existing.distance_km = float(p.get("distance_km", existing.distance_km))
-        existing.estimated_eta_min = int(p.get("estimated_eta_min", existing.estimated_eta_min))
+        existing.skill_match_score = _require_finite_float(
+            p.get("skill_match_score", existing.skill_match_score),
+            "skill_match_score",
+            min_value=0.0,
+            max_value=1.0,
+        )
+        existing.distance_km = _require_finite_float(
+            p.get("distance_km", existing.distance_km), "distance_km", min_value=0.0
+        )
+        existing.estimated_eta_min = _require_int(
+            p.get("estimated_eta_min", existing.estimated_eta_min),
+            "estimated_eta_min",
+            min_value=0,
+        )
         existing.rationale = str(p.get("rationale", existing.rationale))
         existing.advisory_only = True
         existing.data_source = src
@@ -343,32 +426,35 @@ def process_sync_batch(
 
     for event in ordered_events:
         payload_hash = _canonical_hash(event.payload)
-        existing_dedup = db.scalar(
+        existing_dedups = db.scalars(
             select(SyncInboxDedup).where(
                 or_(
                     SyncInboxDedup.event_id == event.event_id,
                     SyncInboxDedup.idempotency_key == event.idempotency_key,
                 )
             )
-        )
+        ).all()
 
-        if existing_dedup is not None:
-            if existing_dedup.outcome == "accepted":
-                if existing_dedup.payload_hash == payload_hash:
-                    deduplicated_count += 1
-                    continue
-                rejected_count += 1
-                errors.append(
-                    SyncItemError(
-                        event_id=event.event_id,
-                        idempotency_key=event.idempotency_key,
-                        code="IDEMPOTENCY_CONFLICT",
-                        message="Idempotency key already used with a different payload.",
-                    )
-                )
+        accepted_matches = [d for d in existing_dedups if d.outcome == "accepted"]
+        if accepted_matches:
+            if all(d.payload_hash == payload_hash for d in accepted_matches):
+                deduplicated_count += 1
                 continue
-            # Previously rejected entry: allow retry by clearing old failure marker
-            db.delete(existing_dedup)
+            rejected_count += 1
+            errors.append(
+                SyncItemError(
+                    event_id=event.event_id,
+                    idempotency_key=event.idempotency_key,
+                    code="IDEMPOTENCY_CONFLICT",
+                    message="Idempotency key or event ID already used with a different payload.",
+                )
+            )
+            continue
+
+        if existing_dedups:
+            # Previously rejected entry: allow retry by clearing old failure markers
+            for stale_dedup in existing_dedups:
+                db.delete(stale_dedup)
             db.flush()
 
         handler = EVENT_HANDLERS.get(event.event_type)
@@ -425,18 +511,23 @@ def process_sync_batch(
                     message=msg,
                 )
             )
-            db.add(
-                SyncInboxDedup(
-                    event_id=event.event_id,
-                    idempotency_key=event.idempotency_key,
-                    event_type=event.event_type,
-                    payload_hash=payload_hash,
-                    observed_at=event.observed_at,
-                    received_at=now,
-                    outcome="rejected",
-                    error_message=msg,
-                )
-            )
+            try:
+                with db.begin_nested():
+                    db.add(
+                        SyncInboxDedup(
+                            event_id=event.event_id,
+                            idempotency_key=event.idempotency_key,
+                            event_type=event.event_type,
+                            payload_hash=payload_hash,
+                            observed_at=event.observed_at,
+                            received_at=now,
+                            outcome="rejected",
+                            error_message=msg,
+                        )
+                    )
+            except IntegrityError:
+                # Duplicate colliding rejected keys in the same batch should never poison commit
+                pass
 
     outbox_flushed_count = 0
     if state.connectivity_mode == "online":
@@ -502,7 +593,11 @@ def process_sync_batch(
             or 0
         )
 
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
 
     return SyncResponse(
         batch_id=batch_id,

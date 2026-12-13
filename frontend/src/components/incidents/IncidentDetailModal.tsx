@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { X, Clock, ShieldCheck, Wrench } from "lucide-react";
+import Link from "next/link";
+import { X, Clock, ShieldCheck, Wrench, Activity, ExternalLink } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
 import {
   formatDuration,
@@ -19,9 +21,14 @@ interface IncidentDetailModalProps {
 
 export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const { bundle, acknowledgeIncident } = useSync();
+  const { hasPermission } = useAuth();
+  const { bundle, isOfflineActive, acknowledgeIncident, syncNow } = useSync();
   const [detail, setDetail] = useState<IncidentDetailResponse | null>(null);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<boolean>(false);
+  const [actionBanner, setActionBanner] = useState<{ kind: "success" | "error"; text: string } | null>(
+    null
+  );
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -76,15 +83,75 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
 
   const activeDetail = incidentId && loadedForId === incidentId ? detail : null;
   const loading = Boolean(incidentId) && loadedForId !== incidentId;
+  const canApprove = hasPermission("incidents:approve") || hasPermission("repairs:manage_all");
+  const canUpdateStatus = hasPermission("repairs:update_status");
+
+  const refreshDossier = async (id: string) => {
+    try {
+      const latest = await apiClient.getIncidentDetail(id);
+      setDetail(latest);
+      setLoadedForId(id);
+    } catch {
+      // Keep local snapshot if offline
+    }
+  };
 
   const handleStatusChange = async (newStatus: string) => {
     if (!incidentId) return;
-    await acknowledgeIncident(
-      incidentId,
-      newStatus,
-      `Status updated to '${newStatus}' via Incident Dossier.`
-    );
-    onClose();
+    setActionBusy(true);
+    setActionBanner(null);
+    try {
+      if (newStatus === "investigating" && canApprove && !isOfflineActive) {
+        const updated = await apiClient.approveIncident(incidentId);
+        setDetail(updated);
+        setLoadedForId(incidentId);
+        await syncNow();
+        setActionBanner({
+          kind: "success",
+          text: `Dispatch approved and status moved to '${updated.incident.status}'.`,
+        });
+        return;
+      }
+      if (
+        (newStatus === "in_progress" || newStatus === "resolved") &&
+        canUpdateStatus &&
+        !isOfflineActive
+      ) {
+        const updated = await apiClient.updateRepairStatus(
+          incidentId,
+          newStatus,
+          `Status updated to '${newStatus}' via Incident Dossier.`
+        );
+        setDetail(updated);
+        setLoadedForId(incidentId);
+        await syncNow();
+        setActionBanner({
+          kind: "success",
+          text: `Status updated to '${updated.incident.status}'.`,
+        });
+        return;
+      }
+
+      await acknowledgeIncident(
+        incidentId,
+        newStatus,
+        `Status updated to '${newStatus}' via Incident Dossier.`
+      );
+      await refreshDossier(incidentId);
+      setActionBanner({
+        kind: "success",
+        text: isOfflineActive
+          ? `Queued status '${newStatus}' in offline IndexedDB queue.`
+          : `Status updated to '${newStatus}'.`,
+      });
+    } catch (err) {
+      setActionBanner({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Failed to update incident status.",
+      });
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   return (
@@ -107,20 +174,30 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
           >
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1675D1]">
-                Incident Dossier · {incidentId}
+                Incident Dossier · {incidentId} · DEMO / SIMULATED
               </span>
               <h3 className="mt-0.5 text-base font-semibold text-[#06264B]">
                 {activeDetail?.incident.title ?? "Loading incident dossier..."}
               </h3>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg p-1.5 text-[#334E68] hover:bg-[#EAF4FC]"
-              aria-label="Close incident dossier"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/incidents/${encodeURIComponent(incidentId)}`}
+                onClick={onClose}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7F4] bg-[#F4F7FA] px-2.5 py-1.5 text-xs font-semibold text-[#1675D1] hover:bg-[#EAF4FC]"
+              >
+                <span>Full Page</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg p-1.5 text-[#334E68] hover:bg-[#EAF4FC]"
+                aria-label="Close incident dossier"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           <div className="aqua-scroll space-y-4 p-5 text-xs">
@@ -179,16 +256,134 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
                   </div>
                 </div>
 
+                {actionBanner && (
+                  <div
+                    role="status"
+                    className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+                      actionBanner.kind === "success"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-red-200 bg-red-50 text-red-700"
+                    }`}
+                  >
+                    {actionBanner.text}
+                  </div>
+                )}
+
+                <div
+                  className="rounded-xl border p-4"
+                  style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-semibold text-[#1675D1]">
+                      <Activity className="h-4 w-4" />
+                      Detection Evidence · Node {activeDetail.node.id}
+                    </span>
+                    <span className="rounded-full bg-white border border-[#DCE7F4] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#334E68]">
+                      {activeDetail.node.sensor_status} · Simulated
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 text-xs mb-2">
+                    <div className="rounded-lg bg-white border border-[#DCE7F4] p-2">
+                      <span className="text-[10px] text-[#627D98] block">Latest Flow</span>
+                      <span className="font-mono font-bold text-[#06264B]">
+                        {activeDetail.node.latest_reading
+                          ? `${activeDetail.node.latest_reading.flow_lps.toFixed(2)} L/s`
+                          : "—"}
+                      </span>
+                    </div>
+                    <div className="rounded-lg bg-white border border-[#DCE7F4] p-2">
+                      <span className="text-[10px] text-[#627D98] block">Latest Pressure</span>
+                      <span className="font-mono font-bold text-[#06264B]">
+                        {activeDetail.node.latest_reading
+                          ? `${activeDetail.node.latest_reading.pressure_bar.toFixed(2)} bar`
+                          : "—"}
+                      </span>
+                    </div>
+                    <div className="rounded-lg bg-white border border-[#DCE7F4] p-2 col-span-2 sm:col-span-1">
+                      <span className="text-[10px] text-[#627D98] block">Observed At</span>
+                      <span className="font-mono font-semibold text-[#06264B]">
+                        {activeDetail.node.latest_reading
+                          ? formatUtcDateTime(activeDetail.node.latest_reading.observed_at)
+                          : "—"}
+                      </span>
+                    </div>
+                  </div>
+                  {activeDetail.node.latest_reading?.anomaly_reason && (
+                    <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-amber-950">
+                      {activeDetail.node.latest_reading.anomaly_reason}
+                    </p>
+                  )}
+                </div>
+
                 {activeDetail.priority && (
                   <div
-                    className="rounded-xl border p-4"
+                    className="rounded-xl border p-4 space-y-3"
                     style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border-subtle)" }}
                   >
-                    <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#1675D1]">
-                      <ShieldCheck className="h-4 w-4" />
-                      <span>Equity Justification ({activeDetail.priority.scoring_model})</span>
+                    <div className="flex items-center justify-between gap-2 font-semibold text-[#1675D1]">
+                      <span className="flex items-center gap-1.5">
+                        <ShieldCheck className="h-4 w-4" />
+                        Equity Justification ({activeDetail.priority.scoring_model})
+                      </span>
+                      <span className="font-mono text-[#06264B]">
+                        Score {activeDetail.priority.priority_score.toFixed(1)} / 100
+                      </span>
                     </div>
                     <p style={{ color: "var(--text-secondary)" }}>{activeDetail.priority.rationale}</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[
+                        {
+                          label:
+                            activeDetail.priority.scoring_model === "aquasentinel-equity-v1"
+                              ? "Human Impact"
+                              : "Vulnerable Pop.",
+                          val: activeDetail.priority.equity_breakdown.vulnerable_population_score,
+                        },
+                        {
+                          label:
+                            activeDetail.priority.scoring_model === "aquasentinel-equity-v1"
+                              ? "Detection Rel."
+                              : "Critical Sites",
+                          val: activeDetail.priority.equity_breakdown.critical_facilities_score,
+                        },
+                        {
+                          label:
+                            activeDetail.priority.scoring_model === "aquasentinel-equity-v1"
+                              ? "Duration"
+                              : "Scarcity Exposure",
+                          val: activeDetail.priority.equity_breakdown.water_scarcity_exposure,
+                        },
+                        {
+                          label:
+                            activeDetail.priority.scoring_model === "aquasentinel-equity-v1"
+                              ? "Water Loss"
+                              : "Loss Severity",
+                          val: activeDetail.priority.equity_breakdown.hydraulic_loss_severity,
+                        },
+                      ].map((f) => (
+                        <div
+                          key={f.label}
+                          className="rounded-lg bg-white border border-[#DCE7F4] p-2"
+                        >
+                          <span className="text-[10px] text-[#627D98] block">{f.label}</span>
+                          <span className="font-mono font-bold text-[#06264B]">
+                            {f.val.toFixed(1)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    {activeDetail.priority.comparison_methods.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {activeDetail.priority.comparison_methods.map((m) => (
+                          <span
+                            key={m.method}
+                            className="rounded-md bg-white border border-[#DCE7F4] px-2 py-1 text-[11px] font-mono text-[#334E68]"
+                          >
+                            {m.label}: <strong>#{m.rank}</strong> ({m.score.toFixed(1)})
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -261,8 +456,9 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
           >
             <button
               type="button"
+              disabled={actionBusy || !activeDetail || activeDetail.incident.status !== "active"}
               onClick={() => void handleStatusChange("acknowledged")}
-              className="rounded-lg border px-3 py-1.5 text-xs font-medium"
+              className="rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-45"
               style={{
                 backgroundColor: "var(--bg-inset)",
                 borderColor: "var(--border-strong)",
@@ -273,20 +469,31 @@ export function IncidentDetailModal({ incidentId, onClose }: IncidentDetailModal
             </button>
             <button
               type="button"
-              onClick={() => void handleStatusChange("investigating")}
-              className="rounded-lg border px-3 py-1.5 text-xs font-medium"
+              disabled={
+                actionBusy ||
+                !activeDetail ||
+                activeDetail.incident.status === "investigating" ||
+                activeDetail.incident.status === "resolved"
+              }
+              onClick={() =>
+                void handleStatusChange(
+                  canUpdateStatus && !canApprove ? "in_progress" : "investigating"
+                )
+              }
+              className="rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-45"
               style={{
                 backgroundColor: "var(--bg-inset)",
                 borderColor: "var(--border-subtle)",
                 color: "var(--status-warning)",
               }}
             >
-              Mark Investigating
+              {canApprove && !isOfflineActive ? "Approve & Investigate" : "Mark Investigating"}
             </button>
             <button
               type="button"
+              disabled={actionBusy || !activeDetail || activeDetail.incident.status === "resolved"}
               onClick={() => void handleStatusChange("resolved")}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-45"
               style={{ backgroundColor: "var(--accent-blue)" }}
             >
               Mark Resolved

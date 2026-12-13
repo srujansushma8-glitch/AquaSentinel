@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
+from pydantic import Field, field_validator
+
 from app.schemas.common import APIModel, UTCTimestamp
+
+
+def _strip_non_blank(value: str, field_name: str) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError(f"{field_name} must not be blank.")
+    return cleaned
 
 
 class DatabaseHealth(APIModel):
@@ -31,8 +40,8 @@ class HealthResponse(APIModel):
 class SyncEventIn(APIModel):
     """Single idempotent event pushed to POST /api/sync."""
 
-    event_id: str
-    idempotency_key: str
+    event_id: str = Field(min_length=1, max_length=128)
+    idempotency_key: str = Field(min_length=1, max_length=128)
     event_type: Literal[
         "sensor_reading",
         "incident_upsert",
@@ -41,17 +50,27 @@ class SyncEventIn(APIModel):
         "incident_acknowledge",
     ]
     observed_at: UTCTimestamp
-    sequence_no: int = 0
+    sequence_no: int = Field(default=0, ge=0)
     payload: dict[str, Any]
+
+    @field_validator("event_id", "idempotency_key")
+    @classmethod
+    def validate_identifiers(cls, value: str, info: Any) -> str:
+        return _strip_non_blank(value, str(info.field_name))
 
 
 class SyncPushRequest(APIModel):
     """Batch offline synchronization payload."""
 
-    client_id: str
+    client_id: str = Field(min_length=1, max_length=128)
     last_sync_cursor: UTCTimestamp | None = None
     connectivity_action: Literal["sync", "go_offline", "go_online"] = "sync"
-    events: list[SyncEventIn] = []
+    events: list[SyncEventIn] = Field(default_factory=list, max_length=500)
+
+    @field_validator("client_id")
+    @classmethod
+    def validate_client_id(cls, value: str) -> str:
+        return _strip_non_blank(value, "client_id")
 
 
 class SyncItemError(APIModel):

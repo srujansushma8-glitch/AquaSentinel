@@ -6,6 +6,8 @@ from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -50,11 +52,33 @@ engine = create_sqlite_engine(_settings.sqlite_url)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, class_=Session)
 
 
+def get_alembic_config(sqlite_url: str | None = None) -> Config:
+    """Return an Alembic Config targeting backend/alembic.ini and the configured SQLite URL."""
+    backend_root = Path(__file__).resolve().parents[2]
+    cfg = Config(str(backend_root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_root / "alembic").replace("%", "%%"))
+    if sqlite_url:
+        cfg.attributes["sqlalchemy_url"] = sqlite_url
+        cfg.set_main_option("sqlalchemy.url", sqlite_url.replace("%", "%%"))
+    cfg.attributes["skip_logging_config"] = True
+    return cfg
+
+
+def run_migrations(target_engine: Engine | None = None, revision: str = "head") -> None:
+    """Apply pending Alembic migrations cleanly against an active SQLite engine."""
+    active_engine = target_engine or engine
+    cfg = get_alembic_config()
+    with active_engine.connect() as connection:
+        cfg.attributes["connection"] = connection
+        command.upgrade(cfg, revision)
+        connection.commit()
+
+
 def init_db(target_engine: Engine | None = None) -> None:
-    """Create all declared SQLite tables if they do not exist."""
+    """Initialize or migrate all declared SQLite tables via Alembic."""
     from app.db import models  # noqa: F401  Ensure ORM metadata is registered.
 
-    Base.metadata.create_all(bind=target_engine or engine)
+    run_migrations(target_engine=target_engine or engine)
 
 
 def get_db() -> Generator[Session, None, None]:

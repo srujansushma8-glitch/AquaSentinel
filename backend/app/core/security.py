@@ -71,6 +71,34 @@ ROLE_PERMISSIONS: dict[str, list[str]] = {
 
 SESSION_COOKIE_NAME = "aquasentinel_session"
 _PBKDF2_ITERATIONS = 310_000
+_MIN_PBKDF2_ITERATIONS = 100_000
+MIN_PRODUCTION_SECRET_LENGTH = 32
+_WEAK_SECRET_SUBSTRINGS = (
+    "changeme",
+    "change-me",
+    "secret",
+    "password",
+    "aquasentinel",
+    "default",
+    "example",
+    "123456",
+)
+
+
+def is_strong_secret(value: str) -> bool:
+    """Validate that a configured production secret is sufficiently long and non-default."""
+    cleaned = value.strip()
+    if len(cleaned) < MIN_PRODUCTION_SECRET_LENGTH:
+        return False
+    lowered = cleaned.lower()
+    if any(token in lowered for token in _WEAK_SECRET_SUBSTRINGS):
+        return False
+    return len(set(cleaned)) >= 8
+
+
+def constant_time_equals(a: str, b: str) -> bool:
+    """Compare two sensitive strings in constant time."""
+    return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
 
 
 def hash_password(password: str) -> str:
@@ -87,11 +115,15 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, stored_hash: str) -> bool:
     """Verify a plaintext password in constant time against a PBKDF2-HMAC-SHA256 hash."""
+    if not password or not stored_hash:
+        return False
     try:
         scheme, iter_str, salt_hex, hash_hex = stored_hash.split("$", 3)
         if scheme != "pbkdf2_sha256":
             return False
         iterations = int(iter_str)
+        if iterations < _MIN_PBKDF2_ITERATIONS:
+            return False
         salt = bytes.fromhex(salt_hex)
         expected = bytes.fromhex(hash_hex)
     except (ValueError, TypeError):
@@ -106,9 +138,12 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(derived, expected)
 
 
-def hash_token(raw_token: str) -> str:
-    """Return SHA-256 hex digest of an opaque session or reset token."""
-    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+def hash_token(raw_token: str, pepper: str = "") -> str:
+    """Return SHA-256 (or HMAC-SHA256 when peppered) hex digest of an opaque token."""
+    raw_bytes = raw_token.encode("utf-8")
+    if pepper:
+        return hmac.new(pepper.encode("utf-8"), raw_bytes, hashlib.sha256).hexdigest()
+    return hashlib.sha256(raw_bytes).hexdigest()
 
 
 def generate_opaque_token() -> tuple[str, str]:

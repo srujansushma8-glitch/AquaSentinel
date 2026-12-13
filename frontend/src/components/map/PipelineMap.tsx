@@ -15,8 +15,18 @@ const PipelineMapClient = dynamic(() => import("./PipelineMapClient"), {
 
 export function PipelineMap({
   onInspectIncident,
+  selectedNodeId,
+  onSelectNode,
 }: {
   onInspectIncident: (incidentId: string) => void;
+  selectedNodeId?: string | null;
+  onSelectNode?: (nodeId: string, incidentId: string | null) => void;
 }) {
-  return <PipelineMapClient onInspectIncident={onInspectIncident} />;
+  return (
+    <PipelineMapClient
+      onInspectIncident={onInspectIncident}
+      selectedNodeId={selectedNodeId}
+      onSelectNode={onSelectNode}
+    />
+  );
 }

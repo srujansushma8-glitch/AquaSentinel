@@ -6,6 +6,7 @@ from datetime import timedelta
 import uuid
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -126,13 +127,34 @@ def authenticate_user(
     settings: Settings,
 ) -> AuthSessionResponse:
     user = _find_user_by_identifier(db, identifier)
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None:
         raise AppError(
             status_code=401,
             code="AUTH_FAILED",
             message="Invalid email/employee ID or password.",
         )
-    return _issue_verified_session(db, user, remember_me=remember_me, settings=settings)
+
+    user_id = user.id
+    password_hash = user.password_hash
+    # Release the SQLite read snapshot before CPU-bound PBKDF2 hashing so
+    # concurrent writers cannot cause SQLITE_BUSY_SNAPSHOT during session commit.
+    db.rollback()
+
+    if not verify_password(password, password_hash):
+        raise AppError(
+            status_code=401,
+            code="AUTH_FAILED",
+            message="Invalid email/employee ID or password.",
+        )
+
+    fresh_user = db.get(User, user_id)
+    if fresh_user is None:
+        raise AppError(
+            status_code=401,
+            code="AUTH_FAILED",
+            message="Invalid email/employee ID or password.",
+        )
+    return _issue_verified_session(db, fresh_user, remember_me=remember_me, settings=settings)
 
 
 def authenticate_demo_role(
@@ -234,7 +256,11 @@ def revoke_session(db: Session, raw_token: str | None) -> None:
     )
     if session is not None and session.revoked_at is None:
         session.revoked_at = utc_now()
-        db.commit()
+        try:
+            db.commit()
+        except SQLAlchemyError:
+            db.rollback()
+            raise
 
 
 def request_password_reset(
@@ -260,7 +286,11 @@ def request_password_reset(
             created_at=now,
         )
     )
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
 
     return ForgotPasswordResponse(
         message=generic_msg,
@@ -307,11 +337,30 @@ def reset_password_with_token(db: Session, raw_token: str, new_password: str) ->
     for sess in active_sessions:
         sess.revoked_at = now
 
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
 
 
-def list_all_users(db: Session) -> UsersListResponse:
-    users = db.scalars(select(User).order_by(User.created_at.asc())).all()
+def list_all_users(
+    db: Session,
+    role: str | None = None,
+    is_active: bool | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+) -> UsersListResponse:
+    stmt = select(User).order_by(User.created_at.asc())
+    if role is not None:
+        stmt = stmt.where(User.role == role)
+    if is_active is not None:
+        stmt = stmt.where(User.is_active.is_(is_active))
+    if offset > 0:
+        stmt = stmt.offset(offset)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    users = db.scalars(stmt).all()
     return UsersListResponse(
         count=len(users),
         users=[to_user_profile(u) for u in users],
@@ -340,8 +389,8 @@ def create_managed_user(db: Session, body: CreateUserRequest) -> UserProfileOut:
         email=body.email.strip().lower(),
         full_name=body.full_name.strip(),
         role=body.role,
-        assigned_ward_id=body.assigned_ward_id,
-        assigned_team_id=body.assigned_team_id,
+        assigned_ward_id=body.assigned_ward_id.strip() if body.assigned_ward_id else None,
+        assigned_team_id=body.assigned_team_id.strip() if body.assigned_team_id else None,
         password_hash=hash_password(body.password),
         is_active=True,
         is_demo=False,
@@ -349,7 +398,18 @@ def create_managed_user(db: Session, body: CreateUserRequest) -> UserProfileOut:
         last_login_at=None,
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AppError(
+            status_code=409,
+            code="CONFLICT",
+            message="A user with that email or employee ID already exists.",
+        ) from exc
+    except SQLAlchemyError:
+        db.rollback()
+        raise
     db.refresh(user)
     return to_user_profile(user)
 
@@ -371,9 +431,9 @@ def update_managed_user(
     if body.role is not None:
         user.role = body.role
     if body.assigned_ward_id is not None:
-        user.assigned_ward_id = body.assigned_ward_id or None
+        user.assigned_ward_id = body.assigned_ward_id.strip() or None
     if body.assigned_team_id is not None:
-        user.assigned_team_id = body.assigned_team_id or None
+        user.assigned_team_id = body.assigned_team_id.strip() or None
     if body.is_active is not None:
         user.is_active = body.is_active
         if not body.is_active:
@@ -387,6 +447,17 @@ def update_managed_user(
             for sess in active_sessions:
                 sess.revoked_at = now
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise AppError(
+            status_code=409,
+            code="CONFLICT",
+            message="User update conflicted with an existing record.",
+        ) from exc
+    except SQLAlchemyError:
+        db.rollback()
+        raise
     db.refresh(user)
     return to_user_profile(user)

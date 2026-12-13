@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -32,9 +35,13 @@ def _assigned_incident_ids_for_crew(db: Session, team_id: str | None) -> set[str
 
 @router.get("/incidents", response_model=IncidentsListResponse)
 def get_incidents(
-    ward_id: str | None = Query(default=None),
-    severity: str | None = Query(default=None),
-    status: str | None = Query(default=None),
+    ward_id: str | None = Query(default=None, max_length=64),
+    severity: Literal["critical", "high", "medium", "low"] | None = Query(default=None),
+    status: Literal["active", "investigating", "acknowledged", "resolved"] | None = Query(
+        default=None
+    ),
+    limit: int | None = Query(default=None, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
@@ -42,6 +49,12 @@ def get_incidents(
     """Return active and historical leak incidents scoped by user role."""
     scoped_ward = ward_id
     if current_user.role == "ward_engineer":
+        if not current_user.assigned_ward_id:
+            raise AppError(
+                status_code=403,
+                code="FORBIDDEN",
+                message="Account has no assigned ward scope.",
+            )
         if ward_id and ward_id != current_user.assigned_ward_id:
             raise AppError(
                 status_code=403,
@@ -50,23 +63,20 @@ def get_incidents(
             )
         scoped_ward = current_user.assigned_ward_id
 
-    res = list_incidents(
+    allowed_ids: set[str] | None = None
+    if current_user.role == "field_crew":
+        allowed_ids = _assigned_incident_ids_for_crew(db, current_user.assigned_team_id)
+
+    return list_incidents(
         db,
         settings.data_source,
         ward_id=scoped_ward,
         severity=severity,
         status=status,
+        allowed_incident_ids=allowed_ids,
+        limit=limit,
+        offset=offset,
     )
-
-    if current_user.role == "field_crew":
-        assigned_ids = _assigned_incident_ids_for_crew(db, current_user.assigned_team_id)
-        filtered = [inc for inc in res.incidents if inc.id in assigned_ids]
-        res.incidents = filtered
-        res.count = len(filtered)
-        res.critical_count = sum(1 for inc in filtered if inc.severity == "critical")
-        res.total_estimated_loss_lph = round(sum(inc.estimated_loss_lph for inc in filtered), 2)
-
-    return res
 
 
 @router.get("/incidents/{incident_id}", response_model=IncidentDetailResponse)
@@ -106,6 +116,12 @@ def approve_incident_repair(
     inc = db.get(Incident, incident_id)
     if inc is None:
         raise AppError(status_code=404, code="NOT_FOUND", message=f"Incident '{incident_id}' not found.")
+    if inc.status == "resolved":
+        raise AppError(
+            status_code=409,
+            code="INVALID_STATE_TRANSITION",
+            message=f"Incident '{incident_id}' is already resolved and cannot be approved for dispatch.",
+        )
 
     now = utc_now()
     inc.status = "investigating"
@@ -122,7 +138,11 @@ def approve_incident_repair(
             source="rbac_api",
         )
     )
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
     return get_incident_detail(db, incident_id, settings.data_source)
 
 
@@ -156,9 +176,16 @@ def update_repair_status(
 
     now = utc_now()
     mapped_status = "investigating" if body.status == "in_progress" else body.status
+    if inc.status == "resolved" and mapped_status != "resolved":
+        raise AppError(
+            status_code=409,
+            code="INVALID_STATE_TRANSITION",
+            message=f"Incident '{incident_id}' is already resolved and cannot transition back to '{body.status}'.",
+        )
+
     inc.status = mapped_status
     inc.updated_at = now
-    if mapped_status == "resolved":
+    if mapped_status == "resolved" and inc.resolved_at is None:
         inc.resolved_at = now
 
     db.add(
@@ -173,5 +200,9 @@ def update_repair_status(
             source="rbac_api",
         )
     )
-    db.commit()
+    try:
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
     return get_incident_detail(db, incident_id, settings.data_source)

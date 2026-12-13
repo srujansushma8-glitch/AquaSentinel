@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { LeafletContext, createLeafletContext, type LeafletContextInterface } from "@react-leaflet/core";
+import { Map as LeafletMap } from "leaflet";
 import {
   CircleMarker,
-  MapContainer,
   Polygon,
   Polyline,
   TileLayer,
@@ -18,6 +20,60 @@ import type { PipelineNode } from "@/types/api";
 
 interface PipelineMapClientProps {
   onInspectIncident: (incidentId: string) => void;
+  selectedNodeId?: string | null;
+  onSelectNode?: (nodeId: string, incidentId: string | null) => void;
+}
+
+function ActivitySafeMapContainer({
+  center,
+  zoom,
+  className,
+  style,
+  children,
+}: {
+  center: [number, number];
+  zoom: number;
+  className?: string;
+  style?: React.CSSProperties;
+  children: React.ReactNode;
+}) {
+  const [initialCenter] = useState<[number, number]>(center);
+  const [context, setContext] = useState<LeafletContextInterface | null>(null);
+
+  const mapRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node) return undefined;
+      if ("_leaflet_id" in node) {
+        delete (node as HTMLDivElement & { _leaflet_id?: number })._leaflet_id;
+      }
+      const map = new LeafletMap(node, { scrollWheelZoom: true });
+      map.setView(initialCenter, zoom);
+      setContext(createLeafletContext(map));
+
+      return () => {
+        try {
+          map.remove();
+        } catch {
+          // Ignore teardown errors if DOM node already detached
+        }
+      };
+    },
+    [initialCenter, zoom]
+  );
+
+  const mapIsLive = Boolean(
+    context &&
+      (context.map as LeafletMap & { _container?: HTMLElement })._container &&
+      context.map.getPane("mapPane")
+  );
+
+  return (
+    <div ref={mapRef} className={className} style={style}>
+      {mapIsLive && context ? (
+        <LeafletContext.Provider value={context}>{children}</LeafletContext.Provider>
+      ) : null}
+    </div>
+  );
 }
 
 function FitBoundsHelper({ nodes }: { nodes: PipelineNode[] }) {
@@ -26,12 +82,31 @@ function FitBoundsHelper({ nodes }: { nodes: PipelineNode[] }) {
     if (nodes.length === 0) return;
     const bounds = nodes.map((n) => [n.lat, n.lng] as [number, number]);
     const fit = () => {
-      map.invalidateSize({ animate: false });
-      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14 });
+      try {
+        const container = map.getContainer();
+        if (
+          !container ||
+          !container.isConnected ||
+          container.clientWidth === 0 ||
+          container.clientHeight === 0 ||
+          !map.getPane("mapPane")
+        ) {
+          return;
+        }
+        map.invalidateSize({ animate: false });
+        map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14 });
+      } catch {
+        // Ignore transient bounds fit errors during route transitions
+      }
     };
-    fit();
-    const timer = setTimeout(fit, 180);
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    map.whenReady(() => {
+      fit();
+      timer = setTimeout(fit, 180);
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [map, nodes]);
   return null;
 }
@@ -54,9 +129,13 @@ function getPipeStyle(status: string) {
   return { color: "#38bdf8", weight: 3, opacity: 0.75 };
 }
 
-export default function PipelineMapClient({ onInspectIncident }: PipelineMapClientProps) {
+export default function PipelineMapClient({
+  onInspectIncident,
+  selectedNodeId: controlledNodeId,
+  onSelectNode,
+}: PipelineMapClientProps) {
   const { bundle, isOfflineActive, acknowledgeIncident } = useSync();
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [internalNodeId, setInternalNodeId] = useState<string | null>(null);
   const [wardFilter, setWardFilter] = useState<string>("all");
   const [showWards, setShowWards] = useState<boolean>(true);
   const [showPipes, setShowPipes] = useState<boolean>(true);
@@ -68,10 +147,18 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
   const [tileFailed, setTileFailed] = useState<boolean>(false);
   const [ackFeedback, setAckFeedback] = useState<string | null>(null);
 
+  const selectedNodeId = controlledNodeId !== undefined ? controlledNodeId : internalNodeId;
+
   const wards = useMemo(() => bundle?.wards.wards ?? [], [bundle]);
   const allNodes = useMemo(() => bundle?.sensors.nodes ?? [], [bundle]);
   const allConnections = useMemo(() => bundle?.sensors.connections ?? [], [bundle]);
   const incidents = useMemo(() => bundle?.incidents.incidents ?? [], [bundle]);
+
+  const handleSelectNode = (nodeId: string) => {
+    setInternalNodeId(nodeId);
+    const matchingInc = incidents.find((inc) => inc.node_id === nodeId) ?? null;
+    onSelectNode?.(nodeId, matchingInc?.id ?? null);
+  };
 
   const visibleNodes = useMemo(() => {
     return allNodes.filter((n) => (wardFilter === "all" ? true : n.ward_id === wardFilter));
@@ -260,15 +347,14 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
               showWards={showWards}
               showPipes={showPipes}
               selectedNode={selectedNode}
-              onSelectNode={(id) => setSelectedNodeId(id)}
+              onSelectNode={(id) => handleSelectNode(id)}
               onInspectIncident={onInspectIncident}
               onFallbackOffline={() => setMapMode("offline_grid")}
             />
           ) : (
-          <MapContainer
+          <ActivitySafeMapContainer
             center={center}
             zoom={13}
-            scrollWheelZoom
             className="h-full w-full"
             style={{ background: useOfflineGrid ? "transparent" : "var(--bg-inset)" }}
           >
@@ -382,7 +468,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                       fillOpacity: 0.92,
                     }}
                     eventHandlers={{
-                      click: () => setSelectedNodeId(node.id),
+                      click: () => handleSelectNode(node.id),
                     }}
                   >
                     <Tooltip direction="top" offset={[0, -6]}>
@@ -403,7 +489,7 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                 </React.Fragment>
               );
             })}
-          </MapContainer>
+          </ActivitySafeMapContainer>
           )}
 
           {/* Compact Map Legend Overlay */}
@@ -585,16 +671,25 @@ export default function PipelineMapClient({ onInspectIncident }: PipelineMapClie
                       </button>
                       <button
                         type="button"
+                        disabled={selectedIncident.status !== "active"}
                         onClick={() => void handleQuickAck()}
-                        className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold"
+                        className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold disabled:opacity-45"
                         style={{
                           backgroundColor: "var(--bg-surface)",
                           borderColor: "var(--border-strong)",
                           color: "var(--accent-blue)",
                         }}
                       >
-                        Acknowledge
+                        {selectedIncident.status === "active"
+                          ? "Acknowledge"
+                          : selectedIncident.status.replaceAll("_", " ")}
                       </button>
+                      <Link
+                        href={`/incidents/${encodeURIComponent(selectedIncident.id)}`}
+                        className="rounded-lg border border-[#DCE7F4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#06264B] hover:bg-[#EAF4FC]"
+                      >
+                        Full Page
+                      </Link>
                     </div>
                     {ackFeedback && (
                       <p className="mt-2 flex items-center gap-1 text-[11px] font-medium text-emerald-700">

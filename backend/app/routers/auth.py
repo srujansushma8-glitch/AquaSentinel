@@ -8,13 +8,13 @@ import math
 from threading import Lock
 import time
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.deps import extract_session_token, get_current_user, require_roles
 from app.core.errors import AppError
-from app.core.security import SESSION_COOKIE_NAME
+from app.core.security import RoleName, SESSION_COOKIE_NAME
 from app.db.database import get_db
 from app.db.models import User
 from app.schemas.auth import (
@@ -123,6 +123,15 @@ def _clear_login_failures(key: tuple[str, str]) -> None:
         _login_attempts.pop(key, None)
 
 
+def _is_production(settings: Settings) -> bool:
+    return settings.env.strip().lower() == "production"
+
+
+def _set_no_store_headers(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    response.headers["Pragma"] = "no-cache"
+
+
 def _attach_session_cookie(
     response: Response,
     session_res: AuthSessionResponse,
@@ -139,10 +148,11 @@ def _attach_session_cookie(
         value=session_res.access_token,
         httponly=True,
         samesite="lax",
-        secure=settings.env == "production",
+        secure=_is_production(settings),
         max_age=max_age,
         path="/",
     )
+    _set_no_store_headers(response)
 
 
 @router.post("/login", response_model=AuthSessionResponse)
@@ -154,6 +164,7 @@ def login(
     settings: Settings = Depends(get_settings),
 ) -> AuthSessionResponse:
     """Authenticate with email or employee ID and password."""
+    _set_no_store_headers(response)
     attempt_key = _login_attempt_key(body.identifier, request)
     _ensure_login_allowed(attempt_key)
     try:
@@ -174,10 +185,18 @@ def login(
 
 @router.get("/demo-accounts", response_model=DemoAccountsResponse)
 def demo_accounts(
+    response: Response,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> DemoAccountsResponse:
     """List simulated hackathon demo accounts (no passwords exposed)."""
+    _set_no_store_headers(response)
+    if _is_production(settings) or not settings.enable_demo_auth:
+        return DemoAccountsResponse(
+            demo_enabled=False,
+            notice="Demo accounts are disabled in production.",
+            accounts=[],
+        )
     return get_demo_accounts(db, settings)
 
 
@@ -189,6 +208,13 @@ def demo_login(
     settings: Settings = Depends(get_settings),
 ) -> AuthSessionResponse:
     """Sign into a clearly labeled simulated role account (non-production hackathon mode only)."""
+    _set_no_store_headers(response)
+    if _is_production(settings) or not settings.enable_demo_auth:
+        raise AppError(
+            status_code=403,
+            code="DEMO_DISABLED",
+            message="Simulated demo sign-in is disabled in production mode.",
+        )
     session_res = authenticate_demo_role(db=db, role=body.role, settings=settings)
     _attach_session_cookie(response, session_res, False, settings)
     return session_res
@@ -199,26 +225,40 @@ def logout(
     request: Request,
     response: Response,
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> MessageResponse:
     """Revoke current session token in SQLite and clear the session cookie."""
     revoke_session(db, extract_session_token(request))
-    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_is_production(settings),
+    )
+    _set_no_store_headers(response)
     return MessageResponse(message="Logged out successfully.")
 
 
 @router.get("/me", response_model=UserProfileOut)
-def me(current_user: User = Depends(get_current_user)) -> UserProfileOut:
+def me(
+    response: Response,
+    current_user: User = Depends(get_current_user),
+) -> UserProfileOut:
     """Return authenticated user identity, role, scope, and permissions."""
+    _set_no_store_headers(response)
     return to_user_profile(current_user)
 
 
 @router.post("/forgot-password", response_model=ForgotPasswordResponse)
 def forgot_password(
     body: ForgotPasswordRequest,
+    response: Response,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> ForgotPasswordResponse:
     """Issue password reset token (never enumerates accounts)."""
+    _set_no_store_headers(response)
     return request_password_reset(db, body.identifier, settings)
 
 
@@ -244,11 +284,15 @@ def register_disabled() -> None:
 
 @router.get("/users", response_model=UsersListResponse)
 def list_users(
+    role: RoleName | None = Query(default=None),
+    is_active: bool | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     _admin: User = Depends(require_roles("system_admin")),
     db: Session = Depends(get_db),
 ) -> UsersListResponse:
     """List all users (System Administrator only)."""
-    return list_all_users(db)
+    return list_all_users(db, role=role, is_active=is_active, limit=limit, offset=offset)
 
 
 @router.post("/users", response_model=UserProfileOut, status_code=201)

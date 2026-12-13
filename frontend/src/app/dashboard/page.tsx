@@ -27,13 +27,17 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { OverviewCards } from "@/components/overview/OverviewCards";
 import { PipelineMap } from "@/components/map/PipelineMap";
 import { IncidentDetailModal } from "@/components/incidents/IncidentDetailModal";
+import { IncidentDemoFlowPanel } from "@/components/incidents/IncidentDemoFlowPanel";
 import { useAuth } from "@/lib/auth-context";
 import { useSync } from "@/lib/sync-manager";
 import { formatDuration, formatShortTime, getSeverityStyle, getStatusStyle } from "@/lib/formatters";
+import type { IncidentItem } from "@/types/api";
 
 const WINDOWS: Array<"6h" | "24h" | "7d"> = ["6h", "24h", "7d"];
 
 function DashboardContent() {
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [mapNodeId, setMapNodeId] = useState<string | null>(null);
   const [inspectedIncidentId, setInspectedIncidentId] = useState<string | null>(null);
   const { user } = useAuth();
   const {
@@ -59,6 +63,36 @@ function DashboardContent() {
   );
 
   const canSeeImpactAndAnalytics = user?.role !== "field_crew";
+
+  const activeIncident = useMemo(() => {
+    if (selectedIncidentId) {
+      const exact = incidents.find((i) => i.id === selectedIncidentId);
+      if (exact) return exact;
+    }
+    return incidents.find((i) => i.status !== "resolved") ?? incidents[0] ?? null;
+  }, [incidents, selectedIncidentId]);
+
+  const recommendationByIncident = useMemo(() => {
+    const map = new Map<string, (typeof recommendations)[number]>();
+    for (const rec of recommendations) {
+      if (!map.has(rec.incident_id)) {
+        map.set(rec.incident_id, rec);
+      }
+    }
+    return map;
+  }, [recommendations]);
+
+  const handleSelectIncident = (incidentOrId: IncidentItem | string) => {
+    const inc =
+      typeof incidentOrId === "string"
+        ? incidents.find((i) => i.id === incidentOrId) ?? null
+        : incidentOrId;
+    if (!inc) return;
+    setSelectedIncidentId(inc.id);
+    setMapNodeId(inc.node_id);
+  };
+
+  const effectiveMapNodeId = mapNodeId ?? activeIncident?.node_id ?? undefined;
 
   const incidentCountByWard = useMemo(() => {
     const counts = new Map<string, number>();
@@ -106,6 +140,16 @@ function DashboardContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              {activeIncident && (
+                <button
+                  type="button"
+                  onClick={() => setInspectedIncidentId(activeIncident.id)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#031A35] hover:bg-[#0B3363] border border-[#56B8F5]/40 px-4 py-2 text-xs font-semibold text-[#56B8F5] transition-colors"
+                >
+                  <span>Inspect #{activeIncident.priority_rank ?? 1} Leak</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
               <Link
                 href="/live-map"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#031A35] hover:bg-[#0B3363] border border-white/15 px-4 py-2 text-xs font-medium text-white transition-colors"
@@ -126,10 +170,24 @@ function DashboardContent() {
           {/* 4 Required KPI Cards */}
           <OverviewCards />
 
+          {/* Guided End-to-End Judge Walkthrough */}
+          <IncidentDemoFlowPanel
+            selectedIncidentId={activeIncident?.id ?? null}
+            onSelectIncident={(id) => handleSelectIncident(id)}
+            onInspectIncident={(id) => setInspectedIncidentId(id)}
+          />
+
           {/* Section 1 & 2: Interactive Water Network Map + Recent Alerts */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             <div className="xl:col-span-8 min-w-0">
-              <PipelineMap onInspectIncident={(id) => setInspectedIncidentId(id)} />
+              <PipelineMap
+                selectedNodeId={effectiveMapNodeId}
+                onSelectNode={(nodeId, incId) => {
+                  setMapNodeId(nodeId);
+                  if (incId) setSelectedIncidentId(incId);
+                }}
+                onInspectIncident={(id) => setInspectedIncidentId(id)}
+              />
             </div>
 
             <section
@@ -146,7 +204,7 @@ function DashboardContent() {
                     <span>Recent Alerts</span>
                   </h2>
                   <p className="text-[11px] text-[#627D98]">
-                    Active suspected leaks (DEMO / SIMULATED)
+                    Click an alert to trace it or inspect dossier (DEMO / SIMULATED)
                   </p>
                 </div>
                 <Link
@@ -164,47 +222,70 @@ function DashboardContent() {
                 </div>
               ) : (
                 <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
-                  {incidents.slice(0, 6).map((inc) => (
-                    <button
-                      key={inc.id}
-                      type="button"
-                      onClick={() => setInspectedIncidentId(inc.id)}
-                      className="w-full text-left rounded-xl bg-[#F4F7FA] hover:bg-[#EAF4FC] border border-[#DCE7F4] hover:border-[#1675D1]/40 p-3.5 space-y-2 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-semibold text-[#06264B] leading-snug">
-                          {inc.title}
-                        </p>
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${getSeverityStyle(
-                            inc.severity
-                          )}`}
+                  {incidents.slice(0, 6).map((inc) => {
+                    const isFocused = activeIncident?.id === inc.id;
+                    return (
+                      <div
+                        key={inc.id}
+                        className={`rounded-xl border p-3.5 space-y-2 transition-colors ${
+                          isFocused
+                            ? "bg-[#EAF4FC] border-[#1675D1] ring-1 ring-[#1675D1]/30"
+                            : "bg-[#F4F7FA] hover:bg-[#EAF4FC] border-[#DCE7F4] hover:border-[#1675D1]/40"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSelectIncident(inc)}
+                          className="w-full text-left space-y-2"
                         >
-                          {inc.severity}
-                        </span>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-semibold text-[#06264B] leading-snug">
+                              {inc.title}
+                            </p>
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${getSeverityStyle(
+                                inc.severity
+                              )}`}
+                            >
+                              {inc.severity}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#627D98] font-mono">
+                            <span>
+                              {inc.ward_name} · {inc.node_id}
+                            </span>
+                            <span className="text-[#1675D1] font-semibold">
+                              {inc.estimated_loss_lph.toLocaleString()} L/hr
+                            </span>
+                          </div>
+                        </button>
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#DCE7F4]/70 text-[11px]">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${getStatusStyle(
+                                inc.status
+                              )}`}
+                            >
+                              {inc.status.replaceAll("_", " ")}
+                            </span>
+                            <span className="text-[#627D98]">
+                              {formatDuration(inc.duration_minutes)}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleSelectIncident(inc);
+                              setInspectedIncidentId(inc.id);
+                            }}
+                            className="font-semibold text-[#1675D1] hover:underline"
+                          >
+                            Dossier →
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#627D98] font-mono">
-                        <span>
-                          {inc.ward_name} · {inc.node_id}
-                        </span>
-                        <span className="text-[#1675D1] font-semibold">
-                          {inc.estimated_loss_lph.toLocaleString()} L/hr
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${getStatusStyle(
-                            inc.status
-                          )}`}
-                        >
-                          {inc.status.replaceAll("_", " ")}
-                        </span>
-                        <span className="text-[#627D98]">
-                          Duration: {formatDuration(inc.duration_minutes)}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -359,39 +440,72 @@ function DashboardContent() {
 
               <div className="space-y-2.5 flex-1">
                 {priorities.length > 0 ? (
-                  priorities.slice(0, 4).map((p) => (
-                    <div
-                      key={p.incident_id}
-                      className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-md bg-[#EAF4FC] border border-[#B8D4EE] px-2 py-0.5 text-[11px] font-mono font-semibold text-[#1675D1]">
-                            #{p.priority_rank}
-                          </span>
-                          <p className="truncate text-xs font-semibold text-[#06264B]">
-                            {p.incident_title}
+                  priorities.slice(0, 4).map((p) => {
+                    const matchedRec = recommendationByIncident.get(p.incident_id);
+                    const isFocused = activeIncident?.id === p.incident_id;
+                    return (
+                      <div
+                        key={p.incident_id}
+                        className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 transition-colors ${
+                          isFocused
+                            ? "bg-[#EAF4FC] border-[#1675D1]"
+                            : "bg-[#F4F7FA] hover:bg-[#EAF4FC] border-[#DCE7F4]"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSelectIncident(p.incident_id)}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-md bg-white border border-[#B8D4EE] px-2 py-0.5 text-[11px] font-mono font-semibold text-[#1675D1]">
+                              #{p.priority_rank}
+                            </span>
+                            <p className="truncate text-xs font-semibold text-[#06264B]">
+                              {p.incident_title}
+                            </p>
+                          </div>
+                          <p className="text-[11px] text-[#627D98] mt-1">
+                            {p.ward_name} · {p.severity.toUpperCase()}
+                            {matchedRec
+                              ? ` · Crew: ${matchedRec.team_name} (~${matchedRec.estimated_eta_min}m${
+                                  matchedRec.data_source === "srujan_engine" ? ", Est." : ""
+                                })`
+                              : ""}
                           </p>
+                        </button>
+                        <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                          <div>
+                            <span className="text-sm font-bold font-mono text-[#06264B] tabular-nums">
+                              {p.priority_score.toFixed(1)}
+                            </span>
+                            <span className="text-[10px] text-[#627D98]"> / 100</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleSelectIncident(p.incident_id);
+                              setInspectedIncidentId(p.incident_id);
+                            }}
+                            className="text-[11px] font-semibold text-[#1675D1] hover:underline"
+                          >
+                            Inspect →
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#627D98] mt-1">
-                          {p.ward_name} · {p.severity.toUpperCase()}
-                        </p>
                       </div>
-                      <div className="text-right shrink-0">
-                        <span className="text-sm font-bold font-mono text-[#06264B] tabular-nums">
-                          {p.priority_score.toFixed(1)}
-                        </span>
-                        <span className="block text-[10px] text-[#627D98]">/ 100</span>
-                      </div>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : recommendations.length > 0 ? (
                   recommendations.slice(0, 4).map((rec) => (
                     <div
                       key={rec.id}
-                      className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-3.5 flex items-center justify-between gap-3"
+                      className="rounded-xl bg-[#F4F7FA] hover:bg-[#EAF4FC] border border-[#DCE7F4] p-3.5 flex items-center justify-between gap-3 transition-colors"
                     >
-                      <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectIncident(rec.incident_id)}
+                        className="min-w-0 flex-1 text-left"
+                      >
                         <p className="truncate text-xs font-semibold text-[#06264B] flex items-center gap-1.5">
                           <Wrench className="w-3.5 h-3.5 text-amber-600" />
                           <span>{rec.team_name}</span>
@@ -399,7 +513,7 @@ function DashboardContent() {
                         <p className="text-[11px] text-[#627D98] mt-1">
                           {rec.ward_name} · {rec.specialty}
                         </p>
-                      </div>
+                      </button>
                       <div className="text-right shrink-0 font-mono text-xs font-semibold text-[#1675D1]">
                         {rec.estimated_eta_min} min ETA
                         {rec.data_source === "srujan_engine" && (
@@ -407,6 +521,16 @@ function DashboardContent() {
                             Estimated (demo)
                           </span>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleSelectIncident(rec.incident_id);
+                            setInspectedIncidentId(rec.incident_id);
+                          }}
+                          className="mt-1 block ml-auto font-sans text-[11px] font-semibold text-[#1675D1] hover:underline"
+                        >
+                          Inspect →
+                        </button>
                       </div>
                     </div>
                   ))
@@ -453,31 +577,52 @@ function DashboardContent() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 {wards.map((ward) => {
                   const openCount = incidentCountByWard.get(ward.id) ?? 0;
+                  const wardIncident =
+                    incidents.find((i) => i.ward_id === ward.id && i.status !== "resolved") ??
+                    incidents.find((i) => i.ward_id === ward.id);
                   return (
                     <article
                       key={ward.id}
-                      className="rounded-xl bg-[#F4F7FA] border border-[#DCE7F4] p-4 space-y-2.5"
+                      className="rounded-xl bg-[#F4F7FA] hover:bg-[#EAF4FC] border border-[#DCE7F4] p-4 flex flex-col justify-between gap-2.5 transition-colors"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono font-semibold text-[#1675D1]">
-                          {ward.code}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
-                            openCount > 0
-                              ? "bg-red-50 text-red-700 border-red-200"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          }`}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono font-semibold text-[#1675D1]">
+                            {ward.code}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
+                              openCount > 0
+                                ? "bg-red-50 text-red-700 border-red-200"
+                                : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            }`}
+                          >
+                            {openCount} leak{openCount === 1 ? "" : "s"}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-semibold text-[#06264B]">{ward.name}</h3>
+                        <div className="space-y-1 text-[11px] text-[#334E68] font-mono">
+                          <p>Pop: {ward.population.toLocaleString()}</p>
+                          <p>Critical Sites: {ward.critical_facilities_count}</p>
+                          <p>Vulnerability: {(ward.vulnerability_index * 100).toFixed(0)}%</p>
+                        </div>
+                      </div>
+                      {wardIncident ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectIncident(wardIncident)}
+                          className="text-left text-[11px] font-semibold text-[#1675D1] hover:underline"
                         >
-                          {openCount} leak{openCount === 1 ? "" : "s"}
-                        </span>
-                      </div>
-                      <h3 className="text-sm font-semibold text-[#06264B]">{ward.name}</h3>
-                      <div className="space-y-1 text-[11px] text-[#334E68] font-mono">
-                        <p>Pop: {ward.population.toLocaleString()}</p>
-                        <p>Critical Sites: {ward.critical_facilities_count}</p>
-                        <p>Vulnerability: {(ward.vulnerability_index * 100).toFixed(0)}%</p>
-                      </div>
+                          Trace Ward Leak →
+                        </button>
+                      ) : (
+                        <Link
+                          href="/live-map"
+                          className="text-[11px] font-semibold text-[#1675D1] hover:underline"
+                        >
+                          View Ward Topology →
+                        </Link>
+                      )}
                     </article>
                   );
                 })}
