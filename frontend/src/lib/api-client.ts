@@ -1,3 +1,4 @@
+import { BACKEND_API_BASE } from "@/lib/config";
 import { getStoredToken } from "@/lib/auth-storage";
 import type {
   AnalyticsResponse,
@@ -24,16 +25,9 @@ import type {
   UsersListResponse,
 } from "@/types/auth";
 
-const EXPLICIT_API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "";
-
 function resolveEndpointUrl(path: string): string {
-  if (EXPLICIT_API_BASE) {
-    return `${EXPLICIT_API_BASE}${path}`;
-  }
-  if (typeof window !== "undefined") {
-    return path.startsWith("/api") ? `/backend-api${path.slice(4)}` : `/backend-api${path}`;
-  }
-  return `http://127.0.0.1:8000${path}`;
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${BACKEND_API_BASE}${normalizedPath}`;
 }
 
 export class ApiClientError extends Error {
@@ -69,7 +63,7 @@ interface RequestOptions extends RequestInit {
 
 async function requestJson<T>(path: string, init?: RequestOptions): Promise<T> {
   const controller = new AbortController();
-  const timeoutMs = init?.timeoutMs ?? (path.startsWith("/api/auth/") ? 15000 : 10000);
+  const timeoutMs = init?.timeoutMs ?? (path.startsWith("/api/auth/") ? 25000 : 15000);
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const token = getStoredToken();
 
@@ -121,8 +115,8 @@ async function requestJson<T>(path: string, init?: RequestOptions): Promise<T> {
     }
     const isTimeout = err instanceof Error && err.name === "AbortError";
     const message = isTimeout
-      ? "Authentication request timed out. Please verify the FastAPI backend is responsive and try again."
-      : "Backend service is unavailable. Ensure FastAPI is running on port 8000.";
+      ? `Request to backend API (${BACKEND_API_BASE}) timed out. If the Render service is waking from sleep, wait a moment and try again.`
+      : `Unable to reach the AquaSentinel backend API (${BACKEND_API_BASE}). Verify connectivity and CORS settings.`;
     throw new ApiClientError(message, {
       status: isTimeout ? 408 : 0,
       code: isTimeout ? "REQUEST_TIMEOUT" : "BACKEND_UNAVAILABLE",
@@ -135,7 +129,7 @@ async function requestJson<T>(path: string, init?: RequestOptions): Promise<T> {
 }
 
 export const apiClient = {
-  baseUrl: EXPLICIT_API_BASE || "/backend-api",
+  baseUrl: BACKEND_API_BASE,
 
   // Auth & RBAC endpoints
   login: (body: { identifier: string; password: string; remember_me: boolean }) =>

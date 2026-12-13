@@ -143,12 +143,13 @@ def _attach_session_cookie(
         if remember_me
         else settings.session_ttl_hours * 3600
     )
+    is_prod = _is_production(settings)
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=session_res.access_token,
         httponly=True,
-        samesite="lax",
-        secure=_is_production(settings),
+        samesite="none" if is_prod else "lax",
+        secure=is_prod,
         max_age=max_age,
         path="/",
     )
@@ -229,12 +230,13 @@ def logout(
 ) -> MessageResponse:
     """Revoke current session token in SQLite and clear the session cookie."""
     revoke_session(db, extract_session_token(request))
+    is_prod = _is_production(settings)
     response.delete_cookie(
         key=SESSION_COOKIE_NAME,
         path="/",
         httponly=True,
-        samesite="lax",
-        secure=_is_production(settings),
+        samesite="none" if is_prod else "lax",
+        secure=is_prod,
     )
     _set_no_store_headers(response)
     return MessageResponse(message="Logged out successfully.")

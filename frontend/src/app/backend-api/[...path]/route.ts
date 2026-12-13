@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const BACKEND_INTERNAL_URL =
-  process.env.AQUASENTINEL_INTERNAL_API_URL?.replace(/\/$/, "") ||
-  "http://127.0.0.1:8000";
+const BACKEND_INTERNAL_URL = (
+  process.env.AQUASENTINEL_INTERNAL_API_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  "https://aquasentinel-api-l84y.onrender.com"
+).replace(/\/+$/, "");
 
-const UPSTREAM_TIMEOUT_MS = 15_000;
+const UPSTREAM_TIMEOUT_MS = 25_000;
 
 function jsonErrorEnvelope(
   status: number,
@@ -105,7 +108,7 @@ async function forwardToBackend(
     return jsonErrorEnvelope(
       503,
       "BACKEND_UNAVAILABLE",
-      "Backend service is unavailable. Ensure FastAPI is running on port 8000.",
+      `Unable to reach upstream FastAPI backend (${BACKEND_INTERNAL_URL}).`,
       requestId
     );
   } finally {

@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     db_path: str = "data/aquasentinel.db"
     data_source: str = "mock_adapter"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001"
+    cors_origin_regex: str = r"^https://[a-zA-Z0-9-]+(?:-[a-zA-Z0-9-]+)*\.vercel\.app$"
     srujan_engine_url: str = ""
     seed_on_startup: bool = True
     enable_demo_auth: bool = True
@@ -69,7 +70,11 @@ class Settings(BaseSettings):
                 "AQUASENTINEL_SECRET_KEY must be set to a strong secret (>= 32 characters, non-default) in production."
             )
 
-        if not self.cors_origin_list or any(origin == "*" for origin in self.cors_origin_list):
+        if (
+            (not self.cors_origin_list and not self.cors_origin_regex.strip())
+            or any(origin == "*" for origin in self.cors_origin_list)
+            or self.cors_origin_regex.strip() in {"*", ".*"}
+        ):
             raise ValueError(
                 "AQUASENTINEL_CORS_ORIGINS must specify explicit origins without '*' in production."
             )

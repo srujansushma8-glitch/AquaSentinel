@@ -1,3 +1,9 @@
+export const DEFAULT_API_URL = "https://aquasentinel-api-l84y.onrender.com";
+
+function normalizeBaseUrl(raw?: string): string {
+  return (raw || "").trim().replace(/\/+$/, "");
+}
+
 export const DASHBOARD_ROUTE =
   process.env.NEXT_PUBLIC_DASHBOARD_ROUTE || "/dashboard";
 
@@ -5,28 +11,24 @@ export const GITHUB_URL =
   process.env.NEXT_PUBLIC_GITHUB_URL?.trim() || "";
 
 export const BACKEND_API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+  normalizeBaseUrl(process.env.NEXT_PUBLIC_API_URL) ||
+  normalizeBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL) ||
+  DEFAULT_API_URL;
 
-export const SIMULATION_API_URL =
-  process.env.NEXT_PUBLIC_SIMULATION_API_URL?.replace(/\/$/, "") || "";
+export const SIMULATION_API_URL = normalizeBaseUrl(
+  process.env.NEXT_PUBLIC_SIMULATION_API_URL
+);
 
-export const API_BASE_URL =
-  SIMULATION_API_URL || "http://127.0.0.1:8001/api/v1";
+export const API_BASE_URL = SIMULATION_API_URL;
 
-/** Fetch live WNTR demo payload only when a simulation endpoint is configured or active. */
+/** Fetch live WNTR demo payload only when an external simulation endpoint is explicitly configured. */
 export async function fetchPipelineDemoPayload<T>(signal?: AbortSignal): Promise<T | null> {
-  try {
-    if (!SIMULATION_API_URL) {
-      const healthRes = await fetch(`${BACKEND_API_BASE}/api/health`, {
-        signal,
-        cache: "no-store",
-      });
-      if (!healthRes.ok) return null;
-      const health = (await healthRes.json()) as { data_source?: string };
-      if (health.data_source !== "srujan_engine") return null;
-    }
+  if (!SIMULATION_API_URL) {
+    return null;
+  }
 
-    const res = await fetch(`${API_BASE_URL}/pipeline/demo?seed=42&node_count=45`, {
+  try {
+    const res = await fetch(`${SIMULATION_API_URL}/pipeline/demo?seed=42&node_count=45`, {
       signal,
       cache: "no-store",
     });

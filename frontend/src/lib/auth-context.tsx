@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { apiClient, ApiClientError } from "@/lib/api-client";
-import { clearStoredToken, getStoredToken, setStoredToken } from "@/lib/auth-storage";
+import { clearStoredToken, getStoredToken, hasSessionHint, setStoredToken } from "@/lib/auth-storage";
 import type { RoleName, UserProfile } from "@/types/auth";
 
 interface AuthContextValue {
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const token = getStoredToken();
-    if (!token) {
+    if (!token && !hasSessionHint()) {
       setUser(null);
       setLoading(false);
       return;

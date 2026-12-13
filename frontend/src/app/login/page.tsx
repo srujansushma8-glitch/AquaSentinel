@@ -135,7 +135,10 @@ function LoginContent() {
         return err.message || "Authentication request timed out. Please retry.";
       case "BACKEND_UNAVAILABLE":
       case "OFFLINE_OR_UNREACHABLE":
-        return err.message || "Backend service is unavailable. Ensure FastAPI is running on port 8000.";
+        return (
+          err.message ||
+          "Unable to connect to the AquaSentinel backend service. Verify connectivity or try again shortly."
+        );
       case "VALIDATION_ERROR":
         return "Check your email/employee ID and password format and try again.";
       default:
@@ -191,7 +194,7 @@ function LoginContent() {
       setError(
         formatAuthError(
           err,
-          "Simulated demo sign in failed. Check FastAPI on port 8000."
+          "Simulated demo sign in failed. Verify connection to the FastAPI backend."
         )
       );
     } finally {
@@ -344,18 +347,24 @@ function LoginContent() {
               </p>
 
               {demoAccountsLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  {Array.from({ length: 4 }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className="h-20 rounded-xl bg-[#06264B]/80 border border-white/10 animate-pulse p-3"
-                    />
-                  ))}
+                <div className="space-y-2.5 pt-1">
+                  <div className="rounded-xl bg-[#06264B]/80 border border-white/10 p-3 flex items-center justify-between text-xs text-slate-300">
+                    <span>Connecting to AquaSentinel backend API...</span>
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#56B8F5] animate-ping" />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {Array.from({ length: 4 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="h-20 rounded-xl bg-[#06264B]/80 border border-white/10 animate-pulse p-3"
+                      />
+                    ))}
+                  </div>
                 </div>
               ) : demoAccountsError ? (
                 <div className="rounded-xl bg-red-950/70 border border-red-400/50 p-4 space-y-2">
                   <p className="text-xs text-red-100">
-                    {demoAccountsError} Ensure FastAPI is running on port 8000.
+                    {demoAccountsError}
                   </p>
                   <button
                     type="button"
