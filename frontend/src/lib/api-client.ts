@@ -6,6 +6,7 @@ import type {
   IncidentDetailResponse,
   IncidentsListResponse,
   PrioritiesResponse,
+  PublicNetworkPreviewResponse,
   ReadingsResponse,
   RecommendationsResponse,
   SensorsResponse,
@@ -189,6 +190,8 @@ export const apiClient = {
     }),
 
   // Operational endpoints
+  getPublicNetworkPreview: () =>
+    requestJson<PublicNetworkPreviewResponse>("/api/public/network-preview"),
   getHealth: () => requestJson<HealthResponse>("/api/health"),
   getWards: () => requestJson<WardsResponse>("/api/wards"),
   getSensors: (params?: { ward_id?: string; status?: string }) => {

@@ -256,6 +256,35 @@
   filter: saturate(85%) contrast(98%) brightness(102%);
 }
 
+.aqua-landing-osm-tiles {
+  filter: saturate(0.84) contrast(1.03) brightness(0.98);
+}
+
+.aqua-landing-map .leaflet-control-attribution {
+  background: rgba(8, 31, 64, 0.82) !important;
+  color: #cbd5e1 !important;
+  border-top-left-radius: 6px;
+  padding: 2px 7px !important;
+  font-size: 10px !important;
+}
+
+.aqua-landing-map .leaflet-control-attribution a {
+  color: #7dd3fc !important;
+}
+
+.aqua-landing-map .leaflet-tooltip {
+  background-color: #081f40;
+  color: #f8fafc;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(3, 18, 38, 0.35);
+  padding: 6px 9px;
+}
+
+.aqua-landing-map .leaflet-tooltip-top::before {
+  border-top-color: #081f40;
+}
+
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: var(--bg-surface-elevated) !important;

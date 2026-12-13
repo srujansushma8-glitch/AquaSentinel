@@ -347,3 +347,71 @@ export interface SyncDiagnosticsResponse {
     completed_at: string;
   }>;
 }
+
+export interface PublicHumanImpact {
+  affected_population: number | null;
+  human_impact_score: number | null;
+  ward_population: number;
+  critical_facilities_count: number;
+  vulnerability_index: number;
+  summary: string;
+}
+
+export interface PublicNetworkNode {
+  id: string;
+  name: string;
+  node_type: "junction" | "reservoir" | "pump" | "valve" | "sensor";
+  ward_id: string;
+  ward_code: string;
+  ward_name: string;
+  geographic_location: string;
+  lat: number;
+  lng: number;
+  elevation_m: number;
+  sensor_status: "online" | "degraded" | "offline";
+  pressure_bar: number | null;
+  flow_lps: number | null;
+  pressure_variance_bar: number;
+  pressure_variance_pct: number;
+  leak_probability: number;
+  sensor_confidence: number;
+  last_updated_at: string | null;
+  risk_status: "normal" | "watch" | "critical";
+  risk_label: string;
+  priority_score: number;
+  priority_rank: number | null;
+  suspected_leak_alert: string | null;
+  anomaly_reason: string | null;
+  estimated_loss_lph: number | null;
+  human_impact: PublicHumanImpact;
+}
+
+export interface PublicNetworkEdge {
+  id: string;
+  from_node_id: string;
+  to_node_id: string;
+  diameter_mm: number;
+  material: string;
+  length_m: number;
+  status: "normal" | "suspected_leak" | "isolated";
+  corridor_path: [number, number][];
+}
+
+export interface PublicNetworkSummary {
+  total_nodes: number;
+  normal_nodes: number;
+  watch_nodes: number;
+  critical_nodes: number;
+  total_connections: number;
+}
+
+export interface PublicNetworkPreviewResponse {
+  city: string;
+  data_source: string;
+  disclaimer: string;
+  center: [number, number];
+  default_selected_node_id: string | null;
+  summary: PublicNetworkSummary;
+  nodes: PublicNetworkNode[];
+  edges: PublicNetworkEdge[];
+}

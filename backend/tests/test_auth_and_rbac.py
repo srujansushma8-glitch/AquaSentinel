@@ -59,9 +59,16 @@ def test_unauthenticated_requests_rejected_and_registration_disabled(
     reg = anon_client.post("/api/auth/register", json={"email": "hacker@example.com"})
     assert reg.status_code == 403
 
-    # Health stays reachable
+    # Health and public landing preview stay reachable
     health = anon_client.get("/api/health")
     assert health.status_code == 200
+    preview = anon_client.get("/api/public/network-preview")
+    assert preview.status_code == 200
+    preview_body = preview.json()
+    assert preview_body["city"] == "Bengaluru, Karnataka, India"
+    assert len(preview_body["nodes"]) == 12
+    assert len(preview_body["edges"]) == 12
+    assert all(len(e["corridor_path"]) >= 2 for e in preview_body["edges"])
 
 
 def test_login_with_email_or_employee_id_and_logout_revokes_session(

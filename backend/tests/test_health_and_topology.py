@@ -50,6 +50,7 @@ def test_sensors_ward_filter_and_openapi_docs(client: TestClient) -> None:
     paths = openapi.json()["paths"]
     for required_path in [
         "/api/health",
+        "/api/public/network-preview",
         "/api/sensors",
         "/api/readings",
         "/api/incidents",
@@ -61,3 +62,39 @@ def test_sensors_ward_filter_and_openapi_docs(client: TestClient) -> None:
         "/api/sync",
     ]:
         assert required_path in paths
+
+
+def test_public_network_preview_returns_bengaluru_nodes_and_corridors(
+    anon_client: TestClient,
+) -> None:
+    res = anon_client.get("/api/public/network-preview")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["city"] == "Bengaluru, Karnataka, India"
+    assert "DEMO / SIMULATED" in body["disclaimer"]
+    assert body["summary"]["total_nodes"] == 12
+    assert body["summary"]["critical_nodes"] >= 2
+    assert body["summary"]["watch_nodes"] >= 2
+    assert body["summary"]["normal_nodes"] >= 5
+
+    nodes_by_id = {n["id"]: n for n in body["nodes"]}
+    # Critical node-104 (Indiranagar) and node-201 (Shivajinagar)
+    n104 = nodes_by_id["node-104"]
+    assert n104["risk_status"] == "critical"
+    assert n104["priority_score"] == 91.2
+    assert n104["pressure_variance_bar"] < 0
+    assert n104["suspected_leak_alert"]
+    assert n104["human_impact"]["affected_population"] == 14200
+
+    # Watch node-301 (Koramangala)
+    n301 = nodes_by_id["node-301"]
+    assert n301["risk_status"] == "watch"
+    assert 0 <= n301["priority_score"] <= 100
+
+    # Normal node-103 (Indiranagar West)
+    n103 = nodes_by_id["node-103"]
+    assert n103["risk_status"] == "normal"
+    assert n103["suspected_leak_alert"] is None
+
+    # Every edge must have street-following coordinates
+    assert all(len(e["corridor_path"]) > 2 for e in body["edges"])

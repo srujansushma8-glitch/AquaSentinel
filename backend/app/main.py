@@ -24,6 +24,7 @@ from app.routers import (
     health,
     incidents,
     priorities,
+    public,
     recommendations,
     sensors,
     sync,
@@ -93,6 +94,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     for router_module in (
         health,
         auth,
+        public,
         wards,
         sensors,
         incidents,
